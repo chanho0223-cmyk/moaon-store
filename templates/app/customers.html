@@ -1,0 +1,77 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import pagination with context %}
+{% block title %}고객{% endblock %}
+{% block main %}
+<div class="app-title">
+  <div><h2>고객</h2><div class="sub">전체 {{ '{:,}'.format(counts.all or 0) }}명 · 수신동의 {{ '{:,}'.format(counts.consent or 0) }}명</div></div>
+  {% if can('customers.edit') %}<a class="btn primary small" href="{{ url_for('app_store.customer_new') }}">+ 고객 등록</a>{% endif %}
+</div>
+
+<form method="get" class="mb2">
+  <div class="searchbar">
+    <input type="search" name="q" value="{{ q }}" placeholder="이름·전화번호·메모 검색">
+    <button class="btn" type="submit">검색</button>
+  </div>
+  <input type="hidden" name="segment" value="{{ segment }}">
+  {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
+  {% if products %}
+  <select name="product" onchange="this.form.submit()" style="margin-top:.4rem">
+    <option value="">관심 상품 전체</option>
+    {% for p in products %}<option value="{{ p.id }}" {{ 'selected' if product_id == p.id }}>{{ p.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+</form>
+
+<div class="row wrap mb2" style="gap:.4rem">
+  {% for key, label in segments.items() %}
+  <a class="badge {{ 'brand' if segment == key else 'line' }}"
+     href="{{ url_for('app_store.customers', segment=key, q=q, tag=tag, product=product_id) }}"
+     style="padding:.42rem .7rem;font-size:.85rem">{{ label }} {{ counts.get(key, 0) }}</a>
+  {% endfor %}
+</div>
+
+{% if tags or products %}
+<div class="row wrap mb2" style="gap:.35rem">
+  {% for t in tags %}
+  <a class="tag" href="{{ url_for('app_store.customers', tag=t, q=q, segment=segment) }}">#{{ t }}</a>
+  {% endfor %}
+  {% if tag %}<a class="badge danger" href="{{ url_for('app_store.customers', q=q, segment=segment) }}">#{{ tag }} 해제</a>{% endif %}
+</div>
+{% endif %}
+
+<div class="row between mb1">
+  <span class="small muted">{{ total }}명</span>
+  <div class="row" style="gap:.4rem">
+    {% if can('customers.edit') %}<a class="btn small" href="{{ url_for('app_store.import_customers') }}">엑셀·연락처</a>{% endif %}
+    <a class="btn small" href="{{ url_for('app_store.export_customers') }}">CSV</a>
+  </div>
+</div>
+
+<div class="card tight">
+  {% if customers %}
+    {% for c in customers %}
+    <a class="list-item" href="{{ url_for('app_store.customer_detail', customer_id=c.id) }}">
+      <div class="avatar">{{ c.name[0] }}</div>
+      <div class="body">
+        <strong>{{ c.name }}
+          {% if not c.marketing_consent %}<span class="badge muted" style="font-size:.68rem">수신거부</span>{% endif %}
+        </strong>
+        <small>{{ c.phone | phone }}{% if c.tags != '[]' %} · {{ c.tags | json_load([]) | join(', ') }}{% endif %}</small>
+        <small>최근 방문 {{ c.last_visit_at | relative }} · {{ c.visit_count }}회</small>
+      </div>
+      <div class="right">
+        <div class="small" style="font-weight:800">{{ '{:,}'.format(c.point_balance) }}P</div>
+        <div class="small muted">{{ c.total_spend | won }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  {% else %}
+    <div class="empty">
+      <span class="big">👥</span>
+      조건에 맞는 고객이 없습니다.<br>
+      {% if q %}검색어를 바꾸거나 {% endif %}<a href="{{ url_for('app_store.customer_new') }}">고객을 등록</a>해 보세요.
+    </div>
+  {% endif %}
+</div>
+{{ pagination(page, pages, total) }}
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base_admin.html" %}
+{% from "_macros.html" import csrf, status_badge with context %}
+{% block title %}대시보드{% endblock %}
+{% block heading %}서비스 현황{% endblock %}
+{% block main %}
+<div class="grid four">
+  <div class="kpi"><div class="label">전체 매장</div><div class="value">{{ metrics.stores.total }}</div>
+    <div class="sub">이용중 {{ metrics.stores.active }} · 승인대기 {{ metrics.stores.pending }}</div></div>
+  <div class="kpi"><div class="label">월 구독료 (MRR)</div><div class="value">{{ summary.mrr | won }}</div>
+    <div class="sub">체험 {{ summary.trials }} · 미납 {{ summary.past_due }} (테스트 기준)</div></div>
+  <div class="kpi"><div class="label">전체 고객</div><div class="value">{{ '{:,}'.format(metrics.customers) }}</div>
+    <div class="sub">매장별 분리 보관</div></div>
+  <div class="kpi"><div class="label">이번 달 AI 홍보</div><div class="value">{{ metrics.ai_this_month }}</div>
+    <div class="sub">주문 {{ metrics.orders }}건</div></div>
+</div>
+
+{% if pending %}
+<div class="card mt3">
+  <div class="card-title"><h2>승인 대기 매장</h2><a class="small" href="{{ url_for('admin.stores', status='pending') }}">전체</a></div>
+  {% for s in pending %}
+  <div class="row between" style="padding:.6rem 0;border-bottom:1px solid var(--line)">
+    <div><strong>{{ s.name }}</strong> <span class="small muted">/s/{{ s.slug }} · {{ s.owner_name }} · {{ s.business_no | bizno }}</span>
+      <div class="small muted">{{ s.created_at | dt }} 신청 · {{ s.plan_name }}</div></div>
+    <div class="row" style="gap:.35rem">
+      <a class="btn small" href="{{ url_for('admin.store_detail', store_id=s.id) }}">검토</a>
+      <form method="post" action="{{ url_for('admin.store_approve', store_id=s.id) }}">{{ csrf() }}
+        <button class="btn small primary" type="submit">승인</button></form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card mt3">
+  <div class="card-title"><h2>최근 매장</h2><a class="small" href="{{ url_for('admin.stores') }}">전체</a></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>매장</th><th>상태</th><th>요금제</th><th class="num">고객</th><th>가입</th><th></th></tr></thead>
+      <tbody>
+        {% for s in stores %}
+        <tr><td><strong>{{ s.name }}</strong><div class="small muted">/s/{{ s.slug }}</div></td>
+          <td>{{ status_badge(s.status) }}</td><td class="small">{{ s.plan_name }}</td>
+          <td class="num">{{ s.customers }}</td><td class="small">{{ s.created_at | date }}</td>
+          <td class="right"><a class="btn small" href="{{ url_for('admin.store_detail', store_id=s.id) }}">상세</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt3">
+  <div class="card-title"><h2>최근 감사 로그</h2><a class="small" href="{{ url_for('admin.audit_log') }}">전체</a></div>
+  {% for r in recent %}
+  <div class="row between small" style="padding:.4rem 0;border-bottom:1px solid var(--line)">
+    <div>{{ r.action_label }} <span class="muted">{{ r.actor_name }}</span></div>
+    <div class="muted">{{ r.created_at | dt('%m-%d %H:%M') }}</div>
+  </div>
+  {% else %}<div class="small muted">기록이 없습니다.</div>{% endfor %}
+</div>
+{% endblock %}

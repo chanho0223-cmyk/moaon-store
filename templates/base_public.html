@@ -1,0 +1,56 @@
+{% from "_macros.html" import csrf, flashes, status_badge with context %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="{{ store.brand_color if store else '#2563eb' }}">
+  <title>{% block title %}{{ store.name if store else '모아온' }}{% endblock %}</title>
+  <link rel="manifest" href="{{ url_for('public.manifest', slug=store.slug) if store else url_for('static', filename='manifest.webmanifest') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="public-body" style="--brand: {{ store.brand_color if store else '#2563eb' }};">
+<div class="public-shell">
+  {% if store %}
+  <header class="public-header">
+    <div class="brand-row">
+      <div class="logo">
+        {% if store.logo_path %}<img src="{{ url_for('static', filename=store.logo_path) }}" alt="">
+        {% else %}{{ store.name[0] }}{% endif %}
+      </div>
+      <div class="grow">
+        <h1>{{ store.name }}</h1>
+        <div class="tagline">{{ store.tagline or store.category or '' }}</div>
+      </div>
+      {% if customer is defined and customer %}
+      <a class="btn small" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:#fff"
+         href="{{ url_for('public.points', slug=store.slug) }}">내 포인트</a>
+      {% endif %}
+    </div>
+  </header>
+  {% endif %}
+  {{ flashes() }}
+  <main class="public-main">
+    {% block main %}{% endblock %}
+  </main>
+  {% if store %}
+  <nav class="public-nav">
+    <a href="{{ url_for('public.store_home', slug=store.slug) }}"
+       class="{{ 'active' if request.endpoint == 'public.store_home' }}"><span class="ico">🏪</span>매장</a>
+    <a href="{{ url_for('public.points', slug=store.slug) }}"
+       class="{{ 'active' if request.endpoint and request.endpoint.startswith('public.points') }}"><span class="ico">🎁</span>포인트</a>
+    {% if store.order_enabled %}
+    <a href="{{ url_for('public.order_form', slug=store.slug) }}"
+       class="{{ 'active' if request.endpoint and request.endpoint.startswith('public.order') }}"><span class="ico">🛍️</span>주문</a>
+    {% endif %}
+    {% if store.reservation_enabled %}
+    <a href="{{ url_for('public.reserve_form', slug=store.slug) }}"
+       class="{{ 'active' if request.endpoint and request.endpoint.startswith('public.reserve') }}"><span class="ico">📅</span>예약</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

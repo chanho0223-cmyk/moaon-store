@@ -1,0 +1,36 @@
+{% extends "base_admin.html" %}
+{% from "_macros.html" import status_badge with context %}
+{% block title %}구독·청구{% endblock %}
+{% block heading %}구독·청구{% endblock %}
+{% block main %}
+<div class="grid four mb3">
+  <div class="kpi"><div class="label">이용중 매장</div><div class="value">{{ summary.active_stores or 0 }}</div></div>
+  <div class="kpi"><div class="label">MRR</div><div class="value">{{ summary.mrr | won }}</div><div class="sub">월 구독료 합계(테스트)</div></div>
+  <div class="kpi"><div class="label">체험중</div><div class="value">{{ summary.trials or 0 }}</div></div>
+  <div class="kpi"><div class="label">테스트 청구액</div><div class="value">{{ summary.invoices_test | won }}</div></div>
+</div>
+
+<div class="row between mb2">
+  <span class="small muted">실제 결제·세금계산서 발행은 하지 않습니다. 아래는 구독 관리용 테스트 기록입니다.</span>
+  <a class="btn" href="{{ url_for('admin.subscriptions_export') }}">CSV 내려받기</a>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>매장</th><th>요금제</th><th class="num">월 요금</th><th>구독 상태</th><th>체험 종료</th><th>다음 청구</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a href="{{ url_for('admin.store_detail', store_id=r.id) }}">{{ r.name }}</a>
+          <div class="small muted">/s/{{ r.slug }} · {{ status_badge(r.status) }}</div></td>
+        <td>{{ r.plan_name }}</td>
+        <td class="num">{{ r.monthly_fee | won }}</td>
+        <td>{{ status_badge(r.subscription_status) }}</td>
+        <td class="small">{{ r.trial_ends_at | date }}</td>
+        <td class="small">{{ r.next_billing_at | date }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

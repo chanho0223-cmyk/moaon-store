@@ -1,0 +1,47 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}내 정보{% endblock %}
+{% block main %}
+<div class="app-title"><h2>내 정보</h2></div>
+<div class="card">
+  <div class="row between">
+    <div><strong>{{ current_user.name }}</strong><div class="small muted">{{ current_user.phone | phone }}</div></div>
+    <span class="badge brand">{{ role_labels[current_user.role] }}</span>
+  </div>
+  <div class="divider"></div>
+  <div class="small muted">매장: {{ current_store.name }} · /s/{{ current_store.slug }}</div>
+  <div class="small muted">마지막 로그인: {{ current_user.last_login_at | dt }}</div>
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.1rem">비밀번호 변경</h3>
+  <form method="post">
+    {{ csrf() }}
+    <div class="field"><label>현재 비밀번호</label><input type="password" name="current_password" required></div>
+    <div class="field"><label>새 비밀번호</label><input type="password" name="new_password" required>
+      <div class="help">영문과 숫자를 포함해 8자 이상</div></div>
+    <div class="field"><label>새 비밀번호 확인</label><input type="password" name="new_password2" required></div>
+    <button class="btn primary block" type="submit">비밀번호 바꾸기</button>
+  </form>
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.1rem">구독 정보</h3>
+  <div class="row between small">
+    <span class="muted">요금제</span><strong>{{ current_store.plan_code }}</strong>
+  </div>
+  <div class="row between small mt1">
+    <span class="muted">구독 상태</span><span>{{ current_store.subscription_status }}</span>
+  </div>
+  <div class="row between small mt1">
+    <span class="muted">체험 종료</span><span>{{ current_store.trial_ends_at | dt('%Y-%m-%d') }}</span>
+  </div>
+  <div class="note mt2 small">구독 변경·해지는 모아온 운영자에게 문의해 주세요. 데모에서는 실제 결제가 이루어지지 않습니다.</div>
+</div>
+
+<div class="mt3">
+  <form method="post" action="{{ url_for('auth.logout') }}">
+    {{ csrf() }}<button class="btn danger block" type="submit">로그아웃</button>
+  </form>
+</div>
+{% endblock %}

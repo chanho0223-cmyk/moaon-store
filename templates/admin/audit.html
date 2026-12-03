@@ -1,0 +1,38 @@
+{% extends "base_admin.html" %}
+{% from "_macros.html" import pagination with context %}
+{% block title %}감사 로그{% endblock %}
+{% block heading %}감사 로그{% endblock %}
+{% block main %}
+<form method="get" class="card tight mb2">
+  <div class="form-grid">
+    <div class="field"><label class="small">작업</label><select name="action">
+      <option value="">전체</option>
+      {% for value, label in action_options %}<option value="{{ value }}" {{ 'selected' if action == value }}>{{ label }}</option>{% endfor %}
+    </select></div>
+    <div class="field"><label class="small">매장 ID</label><input name="store" value="{{ store_id or '' }}" placeholder="예: 1"></div>
+  </div>
+  <button class="btn" type="submit">검색</button>
+</form>
+
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>일시</th><th>매장</th><th>작업</th><th>담당자</th><th>대상</th><th>IP</th></tr></thead>
+    <tbody>
+      {% for log in logs %}
+      <tr>
+        <td class="small">{{ log.created_at | dt }}</td>
+        <td class="small">{{ log.store_name or '-' }}</td>
+        <td><strong class="small">{{ log.action_label }}</strong>
+          {% if log.detail_dict %}<div class="small muted">{{ log.detail_dict | tojson }}</div>{% endif %}</td>
+        <td class="small">{{ log.actor_name }}<div class="muted">{{ log.actor_type }}</div></td>
+        <td class="small">{{ log.target_type or '-' }} {{ log.target_id or '' }}</td>
+        <td class="small muted">{{ log.ip or '-' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="center muted">기록이 없습니다.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pagination(page, pages, total) }}
+{% endblock %}

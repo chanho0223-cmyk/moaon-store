@@ -1,0 +1,52 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf, status_badge with context %}
+{% block title %}AI 홍보자료{% endblock %}
+{% block main %}
+<div class="app-title">
+  <div><h2>AI 홍보자료</h2><div class="sub">이번 달 {{ used }}/{{ limit }}회 사용</div></div>
+</div>
+
+<div class="note small mb2">
+  규칙 기반 <strong>테스트 모드</strong>입니다. 입력한 상품명·가격·기간·수량만 사용하고, 없는 사실은 만들지 않습니다.
+  사진·로고는 변형하지 않으며, <strong>사장님 승인 후에만</strong> 문자로 보낼 수 있습니다.
+</div>
+
+<div class="card">
+  <h3 style="font-size:1.05rem">새 홍보자료 만들기</h3>
+  <form method="post" enctype="multipart/form-data">
+    {{ csrf() }}
+    <div class="field"><label>상품명</label>
+      <select id="promo-product" onchange="(function(s){var p=s.options[s.selectedIndex];document.getElementById('promo-name').value=p.dataset.name||'';document.getElementById('promo-price').value=p.dataset.price||'';}) (this)">
+        <option value="">직접 입력</option>
+        {% for p in products %}<option data-name="{{ p.name }}" data-price="{{ p.price }}">{{ p.name }} ({{ p.price | won }})</option>{% endfor %}
+      </select>
+      <input id="promo-name" name="product_name" placeholder="상품명" class="mt1" required>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label>가격</label><input id="promo-price" name="price" inputmode="numeric" placeholder="45000"></div>
+      <div class="field"><label>행사 기간</label><input name="event_period" placeholder="12월 1일~12월 31일"></div>
+      <div class="field"><label>수량·한정</label><input name="quantity" placeholder="하루 20개 한정"></div>
+      <div class="field"><label>말투</label><select name="tone">
+        <option value="friendly">친근하게</option><option value="polite">정중하게</option><option value="urgent">긴급하게</option></select></div>
+      <div class="field full"><label>추가 안내 (선택)</label><input name="extra" placeholder="예: 픽업만 가능"></div>
+      <div class="field full"><label>상품 사진 (선택)</label><input type="file" name="image" accept=".jpg,.jpeg,.png,.webp">
+        <div class="help">원본 그대로 미리보기만 하며 변형하지 않습니다. 5MB 이하.</div></div>
+    </div>
+    <button class="btn primary big block" type="submit">홍보자료 초안 만들기</button>
+  </form>
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">내 홍보자료</h3>
+  {% for d in drafts %}
+  <a class="list-item" href="{{ url_for('app_store.promo_detail', draft_id=d.id) }}">
+    <div class="avatar">{{ '🤖' }}</div>
+    <div class="body"><strong>{{ d.title }}</strong>
+      <small>{{ d.created_at | dt('%m-%d %H:%M') }} · {{ d.outputs_dict.get('short_sms', '')[:40] }}</small></div>
+    <div class="right">{{ status_badge(d.status) }}</div>
+  </a>
+  {% else %}
+  <div class="small muted">아직 만든 홍보자료가 없습니다.</div>
+  {% endfor %}
+</div>
+{% endblock %}

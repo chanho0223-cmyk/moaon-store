@@ -1,0 +1,24 @@
+{% extends "base_public.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}방문 예약{% endblock %}
+{% block main %}
+<h2>방문 예약</h2>
+<p class="muted small">{{ store.name }}에 방문 시간을 요청합니다. 매장 확인 후 확정됩니다.</p>
+<form method="post" class="card mt2">
+  {{ csrf() }}
+  <div class="form-grid">
+    <div class="field"><label>날짜</label><select name="reserved_date">
+      {% for d in dates %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+    </select></div>
+    <div class="field"><label>시간</label><select name="reserved_time">
+      {% for h in range(10, 21) %}{% for m in [0, 30] %}<option value="{{ '%02d:%02d'|format(h, m) }}">{{ '%02d:%02d'|format(h, m) }}</option>{% endfor %}{% endfor %}
+    </select></div>
+    <div class="field"><label>인원</label><input name="party_size" type="number" min="1" max="50" value="2"></div>
+    <div class="field"><label>연락처</label><input name="phone" value="{{ customer.phone | phone }}"></div>
+    <div class="field full"><label>이름</label><input name="name" value="{{ customer.name }}"></div>
+    <div class="field full"><label>요청 사항</label><input name="note" placeholder="유아 의자 필요 등"></div>
+  </div>
+  <button class="btn primary big block" type="submit">예약 요청</button>
+</form>
+<div class="note small mt2">예약 확정 여부는 매장에서 연락드립니다. 취소는 매장으로 문의해 주세요.</div>
+{% endblock %}

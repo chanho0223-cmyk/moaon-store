@@ -1,0 +1,59 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ '직원 수정' if member else '직원 추가' }}{% endblock %}
+{% block main %}
+<div class="app-title">
+  <h2>{{ '직원 관리' if member else '직원 추가' }}</h2>
+  <a class="small" href="{{ url_for('app_store.staff_page') }}">직원 목록</a>
+</div>
+<div class="card">
+  <form method="post">
+    {{ csrf() }}
+    <div class="field"><label>이름</label><input name="name" value="{{ member.name if member else '' }}" required {{ 'readonly' if member and member.role == 'owner' }}></div>
+    <div class="field"><label>휴대전화 번호</label><input name="phone" type="tel" value="{{ member.phone | phone if member else '' }}" required {{ 'readonly' if member }}></div>
+    <div class="field"><label>역할</label>
+      <select name="role" id="staff-role" {{ 'disabled' if member and member.role == 'owner' }}>
+        {% if member and member.role == 'owner' %}<option value="owner">대표관리자</option>{% endif %}
+        <option value="manager" {{ 'selected' if member and member.role == 'manager' }}>매장관리자</option>
+        <option value="staff" {{ 'selected' if (member and member.role == 'staff') or not member }}>직원</option>
+      </select>
+      {% if member and member.role == 'owner' %}<input type="hidden" name="role" value="owner">{% endif %}
+    </div>
+    <div class="field">
+      <label>{{ '새 비밀번호 (바꿀 때만 입력)' if member else '비밀번호' }}</label>
+      <input type="password" name="password" {{ '' if member else 'required' }}>
+      <div class="help">영문·숫자 포함 8자 이상. 직원에게 직접 알려 주세요.</div>
+    </div>
+    <div class="field"><label>권한</label>
+      <div class="grid two" style="gap:.2rem">
+        {% for key, label in permissions.items() %}
+        <label class="check" style="font-size:.9rem">
+          <input type="checkbox" name="permissions" value="{{ key }}"
+            {{ 'checked' if ((member and member.role == 'owner') or (member and key in member_perms) or (not member and key in defaults.staff)) }}>
+          <span>{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      {% if member and member.role == 'owner' %}<div class="help">대표관리자는 모든 권한을 항상 가집니다.</div>{% endif %}
+    </div>
+    {% if member %}
+    <div class="field"><label>사용 상태</label>
+      <select name="status">
+        <option value="active" {{ 'selected' if member.status == 'active' }}>사용</option>
+        <option value="disabled" {{ 'selected' if member.status == 'disabled' }}>사용 중지</option>
+      </select>
+    </div>
+    {% endif %}
+    <button class="btn primary big block mt2" type="submit">{{ '저장' if member else '직원 추가' }}</button>
+  </form>
+  {% if member and member.id != current_user.id %}
+  <div class="divider"></div>
+  <form method="post" action="{{ url_for('app_store.staff_toggle', user_id=member.id) }}"
+        data-confirm="사용 상태를 바꿀까요?">
+    {{ csrf() }}
+    <button class="btn danger block" type="submit">{{ '사용 중지' if member.status == 'active' else '사용 재개' }}</button>
+  </form>
+  {% endif %}
+</div>
+<script>window.MOAON_ROLE_DEFAULTS = {{ defaults | tojson }};</script>
+{% endblock %}

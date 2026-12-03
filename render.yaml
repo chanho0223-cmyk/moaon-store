@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: moaon-store
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 2 -b 0.0.0.0:$PORT app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: MOAON_SECRET_KEY
+        generateValue: true
+      - key: MOAON_ENV
+        value: production
+      - key: MOAON_TRUST_PROXY
+        value: "1"
+      - key: MOAON_COOKIE_SECURE
+        value: "1"
+      - key: MOAON_AUTO_SEED
+        value: "1"
+      - key: MOAON_DEV_OTP
+        value: "1"

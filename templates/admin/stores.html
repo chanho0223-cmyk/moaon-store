@@ -1,0 +1,42 @@
+{% extends "base_admin.html" %}
+{% from "_macros.html" import status_badge, pagination with context %}
+{% block title %}매장 관리{% endblock %}
+{% block heading %}매장 관리{% endblock %}
+{% block main %}
+<div class="row wrap mb2" style="gap:.35rem">
+  {% for key, label in [('all','전체'),('pending','승인대기'),('active','이용중'),('suspended','정지'),('terminated','해지')] %}
+  <a class="badge {{ 'brand' if status == key else 'line' }}" href="{{ url_for('admin.stores', status=key, q=q) }}"
+     style="padding:.45rem .8rem;font-size:.85rem">{{ label }} {{ counts.get(key, 0) }}</a>
+  {% endfor %}
+</div>
+<form method="get" class="searchbar mb2" style="max-width:520px">
+  <input type="hidden" name="status" value="{{ status }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="상호·주소·사업자번호">
+  <button class="btn" type="submit">검색</button>
+</form>
+
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>매장</th><th>상태</th><th>요금제</th><th class="num">고객</th><th class="num">직원</th>
+      <th>사업자</th><th>가입</th><th></th></tr></thead>
+    <tbody>
+      {% for s in stores %}
+      <tr>
+        <td><strong>{{ s.name }}</strong><div class="small muted">/s/{{ s.slug }} · {{ s.owner_name }}</div></td>
+        <td>{{ status_badge(s.status) }}</td>
+        <td class="small">{{ s.plan_name }}<div class="muted">{{ s.monthly_fee | won }}</div></td>
+        <td class="num">{{ s.customers }}</td>
+        <td class="num">{{ s.staff }}</td>
+        <td class="small">{{ s.business_no | bizno }}
+          {% if s.business_verified_at %}<div class="muted">형식검증</div>{% endif %}</td>
+        <td class="small">{{ s.created_at | date }}</td>
+        <td class="right"><a class="btn small primary" href="{{ url_for('admin.store_detail', store_id=s.id) }}">상세</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="center muted">매장이 없습니다.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pagination(page, pages, total) }}
+{% endblock %}

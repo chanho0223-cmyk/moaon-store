@@ -1,0 +1,62 @@
+{% from "_macros.html" import csrf, flashes, status_badge, pagination with context %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="{{ current_store.brand_color if current_store else '#2563eb' }}">
+  <title>{% block title %}모아온{% endblock %} · {{ current_store.name if current_store else '모아온' }}</title>
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="app-body" style="--brand: {{ current_store.brand_color if current_store else '#2563eb' }};">
+<div class="app-shell">
+  <header class="app-header">
+    <div class="logo">
+      {% if current_store and current_store.logo_path %}
+        <img src="{{ url_for('static', filename=current_store.logo_path) }}" alt="">
+      {% else %}{{ (current_store.name if current_store else 'M')[0] }}{% endif %}
+    </div>
+    <div class="grow">
+      <h1>{{ current_store.name if current_store else '모아온' }}</h1>
+      <div class="meta">
+        {% if current_user %}{{ current_user.name }} · {{ role_labels[current_user.role] }}{% else %}사장님 앱{% endif %}
+        {% if current_store and current_store.sms_mode == 'phone_plan' %} · 휴대전화 요금제{% elif current_store %} · 문자 API(테스트){% endif %}
+      </div>
+    </div>
+    {% if current_user %}
+    <a class="btn small" style="background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);color:#fff"
+       href="{{ url_for('app_store.account') }}">내 정보</a>
+    {% endif %}
+  </header>
+  {{ flashes() }}
+  <main class="app-main">
+    {% block main %}{% endblock %}
+  </main>
+  <nav class="app-nav" aria-label="주 메뉴">
+    <a href="{{ url_for('app_store.dashboard') }}" class="{{ 'active' if request.endpoint == 'app_store.dashboard' }}">
+      <span class="ico">🏠</span>홈</a>
+    {% if can('customers.view') %}
+    <a href="{{ url_for('app_store.customers') }}"
+       class="{{ 'active' if request.endpoint and (request.endpoint.startswith('app_store.customer') or request.endpoint.startswith('app_store.import')) }}">
+      <span class="ico">👥</span>고객</a>
+    {% endif %}
+    {% if can('sms.send') %}
+    <a href="{{ url_for('app_store.sms') }}"
+       class="{{ 'active' if request.endpoint and (request.endpoint.startswith('app_store.sms') or request.endpoint.startswith('app_store.promo')) }}">
+      <span class="ico">💬</span>문자</a>
+    {% endif %}
+    {% if can('orders.manage') %}
+    <a href="{{ url_for('app_store.order_page') }}"
+       class="{{ 'active' if request.endpoint and (request.endpoint.startswith('app_store.order') or request.endpoint.startswith('app_store.reservation')) }}">
+      <span class="ico">🧾</span>주문</a>
+    {% endif %}
+    <a href="{{ url_for('app_store.more') }}" class="{{ 'active' if request.endpoint == 'app_store.more' }}">
+      <span class="ico">☰</span>전체</a>
+  </nav>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

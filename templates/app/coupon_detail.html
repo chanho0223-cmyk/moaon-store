@@ -1,0 +1,29 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import status_badge with context %}
+{% block title %}{{ coupon.name }}{% endblock %}
+{% block main %}
+<div class="app-title">
+  <div><h2>{{ coupon.name }}</h2><div class="sub">{{ '금액' if coupon.discount_type == 'amount' else '할인율' }} {{ coupon.discount_value }}{{ '원' if coupon.discount_type == 'amount' else '%' }}</div></div>
+  <a class="small" href="{{ url_for('app_store.coupon_page') }}">쿠폰 목록</a>
+</div>
+<div class="card tight">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>고객</th><th>코드</th><th>상태</th><th>발급</th><th>사용</th></tr></thead>
+      <tbody>
+        {% for i in issues %}
+        <tr>
+          <td>{{ i.customer_name }}<div class="small muted">{{ i.phone | phone }}</div></td>
+          <td class="small mono">{{ i.code }}</td>
+          <td>{{ status_badge(i.status) }}</td>
+          <td class="small">{{ i.issued_at | date }}</td>
+          <td class="small">{{ i.used_at | dt('%m-%d %H:%M') if i.used_at else '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="center muted">발급 내역이 없습니다.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

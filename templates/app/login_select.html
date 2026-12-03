@@ -1,0 +1,23 @@
+{% extends "base_auth.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}매장 선택 · 모아온{% endblock %}
+{% block main %}
+<div class="card">
+  <h1 style="font-size:1.4rem">어느 매장으로 들어갈까요?</h1>
+  <p class="muted small">같은 번호로 여러 매장을 관리하고 있습니다.</p>
+  <form method="post">
+    {{ csrf() }}
+    <div class="stack">
+      {% for row in rows %}
+      <label class="card tight" style="cursor:pointer;display:flex;gap:.7rem;align-items:center">
+        <input type="radio" name="uid" value="{{ row.id }}" {{ 'checked' if loop.first }} style="width:22px;height:22px">
+        <span class="grow"><strong>{{ row.store_name }}</strong><br>
+          <span class="small muted">{{ row.name }} · {{ role_labels[row.role] }} · /s/{{ row.store_slug }}</span></span>
+        {% if row.store_status != 'active' %}<span class="badge warn">{{ row.store_status }}</span>{% endif %}
+      </label>
+      {% endfor %}
+    </div>
+    <button class="btn primary big block mt2" type="submit">이 매장으로 들어가기</button>
+  </form>
+</div>
+{% endblock %}

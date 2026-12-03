@@ -1,0 +1,18 @@
+{% extends "base_app.html" %}
+{% block title %}이용 정지{% endblock %}
+{% block main %}
+<div class="card center">
+  <div style="font-size:3rem">⏸️</div>
+  <h2>매장 이용이 정지되었습니다</h2>
+  <p class="muted">고객 화면과 주문·예약도 함께 중지된 상태입니다.</p>
+  {% if store.status_reason %}
+  <div class="note danger" style="text-align:left"><strong>사유</strong><br>{{ store.status_reason }}</div>
+  {% endif %}
+  <div class="mt2 small muted">정지일: {{ store.suspended_at | dt }}</div>
+  <div class="mt2 small">해제 문의: 모아온 운영자</div>
+  <form method="post" action="{{ url_for('auth.logout') }}" class="mt2">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn block" type="submit">로그아웃</button>
+  </form>
+</div>
+{% endblock %}

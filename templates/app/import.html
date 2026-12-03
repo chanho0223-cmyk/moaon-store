@@ -1,0 +1,51 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}고객 일괄 등록{% endblock %}
+{% block main %}
+<div class="app-title">
+  <div><h2>고객 일괄 등록</h2><div class="sub">엑셀·CSV 또는 연락처에서</div></div>
+  <a class="small" href="{{ url_for('app_store.customers') }}">고객 목록</a>
+</div>
+
+<div class="card">
+  <h3 style="font-size:1.05rem">파일로 등록</h3>
+  <p class="small muted">첫 줄에 <strong>이름, 전화번호</strong>가 있어야 합니다. 메모·태그·수신동의·관심상품 열도 인식합니다.</p>
+  <form method="post" enctype="multipart/form-data">
+    {{ csrf() }}
+    <div class="field">
+      <input type="file" name="file" accept=".csv,.xlsx,.xlsm" required>
+    </div>
+    <button class="btn primary big block" type="submit">파일 등록</button>
+  </form>
+  <div class="row between mt2">
+    <a class="btn small" href="{{ url_for('app_store.import_template') }}">양식 내려받기 (CSV)</a>
+    <span class="small muted">UTF-8 / 엑셀 CSV 모두 가능 · 최대 2,000명</span>
+  </div>
+</div>
+
+<div class="card mt2">
+  <div class="row between">
+    <div><h3 style="font-size:1.05rem;margin:0">연락처에서 가져오기</h3>
+      <div class="small muted">선택한 연락처만 서버로 전송합니다.</div></div>
+    <button type="button" class="btn small" id="contact-picker">연락처 선택</button>
+  </div>
+  <div id="contact-list" class="mt1"></div>
+  <div class="small muted mt1" id="contact-count">0명 선택</div>
+  <form method="post" id="contact-form" class="mt2">
+    {{ csrf() }}
+    <input type="hidden" name="contacts_json" id="contacts-json">
+    <button class="btn block" type="submit">선택한 연락처 등록</button>
+  </form>
+  <div class="note mt2 small">연락처로 가져온 고객은 마케팅 수신동의가 <strong>미동의</strong>로 저장됩니다. 별도로 동의를 받아 주세요.</div>
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">등록 규칙</h3>
+  <ul class="small muted" style="padding-left:1.1rem">
+    <li>전화번호는 010-1234-5678 형식으로 자동 정리됩니다.</li>
+    <li>같은 매장에 이미 있는 번호는 건너뜁니다. (다른 매장과는 무관)</li>
+    <li>수신동의 열에 Y·동의·1 을 쓰면 동의로 기록됩니다.</li>
+    <li>결과는 등록 건수·제외·오류로 나눠 보여 드립니다.</li>
+  </ul>
+</div>
+{% endblock %}

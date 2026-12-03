@@ -1,0 +1,86 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf, status_badge with context %}
+{% block title %}{{ draft.title }}{% endblock %}
+{% block main %}
+<div class="app-title">
+  <div><h2>홍보자료 초안</h2><div class="sub">{{ draft.created_at | dt }} · {{ status_badge(draft.status) }}</div></div>
+  <a class="small" href="{{ url_for('app_store.promo_page') }}">목록</a>
+</div>
+
+{% set o = draft.outputs_dict %}
+<div class="note {{ 'warn' if o.missing_fields else 'ok' }} small">{{ o.notice }}</div>
+
+{% if draft.image_path %}
+<div class="card mt2">
+  <div class="small muted">상품 사진 (원본 그대로)</div>
+  <img src="{{ url_for('static', filename=draft.image_path) }}" alt="상품 사진" style="border-radius:12px;margin-top:.4rem;max-height:280px;object-fit:contain">
+</div>
+{% endif %}
+
+<div class="card mt2">
+  <div class="row between"><h3 style="font-size:1.05rem;margin:0">짧은 문자 ({{ o.short_bytes }}바이트)</h3>
+    <button class="btn small" type="button" data-copy="{{ o.short_sms }}">복사</button></div>
+  <div style="white-space:pre-wrap;margin-top:.5rem">{{ o.short_sms }}</div>
+</div>
+
+<div class="card mt2">
+  <div class="row between"><h3 style="font-size:1.05rem;margin:0">긴 홍보문구</h3>
+    <button class="btn small" type="button" data-copy="{{ o.long_text }}">복사</button></div>
+  <div style="white-space:pre-wrap;margin-top:.5rem">{{ o.long_text }}</div>
+</div>
+
+<div class="grid two mt2">
+  <div class="card"><div class="small muted">이미지 제목</div><div>{{ o.image_title }}</div></div>
+  <div class="card"><div class="small muted">이미지 설명</div><div>{{ o.image_description }}</div></div>
+</div>
+
+<div class="card mt2">
+  <div class="small muted">주문·예약 안내</div>
+  <div class="mt1">{{ o.order_guide }}</div>
+</div>
+
+<div class="card mt2">
+  <div class="row between"><div class="small muted">재방문 쿠폰 문구</div>
+    <button class="btn small" type="button" data-copy="{{ o.coupon_text }}">복사</button></div>
+  <div style="white-space:pre-wrap;margin-top:.4rem">{{ o.coupon_text }}</div>
+  <div class="help">할인 금액·조건은 입력하지 않았으므로 문구에 넣지 않았습니다. 쿠폰 화면에서 직접 정해 주세요.</div>
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">입력한 내용</h3>
+  {% for k, v in draft.inputs_dict.items() if v %}
+  <div class="row between small" style="padding:.3rem 0"><span class="muted">{{ {'product_name':'상품명','price':'가격','event_period':'기간','quantity':'수량','extra':'추가 안내','tone':'말투'}.get(k, k) }}</span><span>{{ v }}</span></div>
+  {% endfor %}
+</div>
+
+{% if draft.status in ('draft', 'approved') %}
+<details class="card mt2">
+  <summary><strong>문구 직접 수정</strong> <span class="small muted">(사진·로고는 변형하지 않습니다)</span></summary>
+  <form method="post" action="{{ url_for('app_store.promo_update', draft_id=draft.id) }}" class="mt2">
+    {{ csrf() }}
+    <div class="field"><label class="small">짧은 문자</label><textarea name="short_sms">{{ o.short_sms }}</textarea></div>
+    <div class="field"><label class="small">긴 홍보문구</label><textarea name="long_text">{{ o.long_text }}</textarea></div>
+    <div class="field"><label class="small">이미지 제목</label><input name="image_title" value="{{ o.image_title }}"></div>
+    <div class="field"><label class="small">이미지 설명</label><input name="image_description" value="{{ o.image_description }}"></div>
+    <div class="field"><label class="small">주문·예약 안내</label><input name="order_guide" value="{{ o.order_guide }}"></div>
+    <div class="field"><label class="small">쿠폰 문구</label><textarea name="coupon_text">{{ o.coupon_text }}</textarea></div>
+    <button class="btn block" type="submit">수정 저장</button>
+  </form>
+</details>
+{% endif %}
+
+<div class="sticky-actions">
+  {% if draft.status == 'draft' %}
+  <form method="post" action="{{ url_for('app_store.promo_approve', draft_id=draft.id) }}" class="mb1">
+    {{ csrf() }}<button class="btn primary big block" type="submit">내용 확인 · 승인</button>
+  </form>
+  <form method="post" action="{{ url_for('app_store.promo_discard', draft_id=draft.id) }}" data-confirm="초안을 폐기할까요?">
+    {{ csrf() }}<button class="btn block" type="submit">폐기</button>
+  </form>
+  {% elif draft.status == 'approved' %}
+  <a class="btn primary big block" href="{{ url_for('app_store.sms', draft=draft.id) }}">문자 발송 화면으로</a>
+  {% elif draft.status == 'sent' %}
+  <div class="note ok">발송에 사용된 홍보자료입니다.</div>
+  {% endif %}
+</div>
+{% endblock %}

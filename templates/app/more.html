@@ -1,0 +1,37 @@
+{% extends "base_app.html" %}
+{% block title %}전체 메뉴{% endblock %}
+{% block main %}
+<div class="app-title"><h2>전체 메뉴</h2></div>
+<div class="menu-grid">
+  {% if can('customers.view') %}<a class="menu-item" href="{{ url_for('app_store.customers') }}"><span class="ico">👥</span>고객</a>{% endif %}
+  {% if can('sms.send') %}<a class="menu-item" href="{{ url_for('app_store.sms') }}"><span class="ico">💬</span>문자</a>{% endif %}
+  {% if can('promo.use') %}<a class="menu-item" href="{{ url_for('app_store.promo_page') }}"><span class="ico">🤖</span>AI 홍보</a>{% endif %}
+  {% if can('coupons.manage') %}<a class="menu-item" href="{{ url_for('app_store.coupon_page') }}"><span class="ico">🎁</span>쿠폰</a>{% endif %}
+  {% if can('orders.manage') %}<a class="menu-item" href="{{ url_for('app_store.order_page') }}"><span class="ico">🧾</span>주문</a>{% endif %}
+  {% if can('orders.manage') %}<a class="menu-item" href="{{ url_for('app_store.reservation_page') }}"><span class="ico">📅</span>예약</a>{% endif %}
+  {% if can('call.manage') %}<a class="menu-item" href="{{ url_for('app_store.calls') }}"><span class="ico">📞</span>통화 후 안내</a>{% endif %}
+  {% if can('analytics.view') %}<a class="menu-item" href="{{ url_for('app_store.analytics_page') }}"><span class="ico">📈</span>성과 분석</a>{% endif %}
+  {% if can('settings.manage') %}<a class="menu-item" href="{{ url_for('app_store.qr') }}"><span class="ico">📱</span>매장 QR</a>{% endif %}
+  {% if can('settings.manage') %}<a class="menu-item" href="{{ url_for('app_store.product_page') }}"><span class="ico">🛍️</span>상품</a>{% endif %}
+  {% if can('staff.manage') %}<a class="menu-item" href="{{ url_for('app_store.staff_page') }}"><span class="ico">🧑‍💼</span>직원</a>{% endif %}
+  {% if can('settings.manage') %}<a class="menu-item" href="{{ url_for('app_store.devices') }}"><span class="ico">📲</span>기기 연결</a>{% endif %}
+  {% if can('audit.view') %}<a class="menu-item" href="{{ url_for('app_store.audit_log') }}"><span class="ico">📜</span>감사 로그</a>{% endif %}
+  {% if can('settings.manage') %}<a class="menu-item" href="{{ url_for('app_store.settings') }}"><span class="ico">⚙️</span>매장 설정</a>{% endif %}
+  <a class="menu-item" href="{{ url_for('app_store.account') }}"><span class="ico">🔑</span>내 정보</a>
+</div>
+
+<div class="card mt3">
+  <div class="row between">
+    <div>
+      <strong>{{ current_store.name }}</strong>
+      <div class="small muted">/s/{{ current_store.slug }} · {{ current_store.phone or '전화번호 없음' }}</div>
+    </div>
+    <a class="btn small" href="{{ url_for('public.store_home', slug=current_store.slug) }}" target="_blank">고객 화면</a>
+  </div>
+  <div class="divider"></div>
+  <form method="post" action="{{ url_for('auth.logout') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn danger block" type="submit">로그아웃</button>
+  </form>
+</div>
+{% endblock %}

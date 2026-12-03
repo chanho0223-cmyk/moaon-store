@@ -1,0 +1,74 @@
+{% extends "base_auth.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}매장 정보 등록 · 모아온{% endblock %}
+{% block main %}
+<div class="card">
+  <div class="row between"><span class="badge brand">3 / 3</span><span class="small muted">매장 정보</span></div>
+  <h1 style="font-size:1.45rem;margin-top:.7rem">매장을 등록합니다</h1>
+  <p class="muted small">{{ phone | phone }} 인증 완료. 운영자 확인 후 이용할 수 있습니다.</p>
+  <form method="post">
+    {{ csrf() }}
+    <div class="field">
+      <label for="store_name">매장 이름 (상호)</label>
+      <input id="store_name" name="store_name" value="{{ form.store_name }}" maxlength="60" required>
+    </div>
+    <div class="field">
+      <label for="slug">고객용 전용 주소</label>
+      <div class="input-suffix">
+        <span class="muted small">/s/</span>
+        <input id="slug" name="slug" value="{{ form.slug }}" pattern="[a-z0-9-]{3,30}" required>
+      </div>
+      <div class="help">영문 소문자·숫자·하이픈 3~30자. 고객이 QR로 접속하는 주소입니다.</div>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="owner_name">대표자 이름</label>
+        <input id="owner_name" name="owner_name" value="{{ form.owner_name }}" required>
+      </div>
+      <div class="field">
+        <label for="store_phone">매장 전화번호</label>
+        <input id="store_phone" name="store_phone" type="tel" value="{{ form.store_phone }}" placeholder="043-000-0000">
+      </div>
+      <div class="field">
+        <label for="business_no">사업자등록번호</label>
+        <input id="business_no" name="business_no" inputmode="numeric" value="{{ form.business_no }}"
+               placeholder="123-45-67890" required>
+        <div class="help">국세청 체크섬 형식 검증을 합니다. 운영자가 승인 시 사업자 정보를 확인합니다.</div>
+      </div>
+      <div class="field">
+        <label for="business_name">사업자 상호</label>
+        <input id="business_name" name="business_name" value="{{ form.business_name }}" placeholder="등록증상 상호">
+      </div>
+      <div class="field full">
+        <label for="address">매장 주소</label>
+        <input id="address" name="address" value="{{ form.address }}" placeholder="고객에게 보여질 주소">
+      </div>
+      <div class="field">
+        <label for="password">비밀번호</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" required>
+        <div class="help">영문과 숫자를 포함해 8자 이상</div>
+      </div>
+      <div class="field">
+        <label for="password2">비밀번호 확인</label>
+        <input id="password2" name="password2" type="password" autocomplete="new-password" required>
+      </div>
+      <div class="field full">
+        <label for="plan_code">요금제</label>
+        <select id="plan_code" name="plan_code">
+          {% for p in plans %}
+          <option value="{{ p.code }}" {{ 'selected' if form.plan_code == p.code or (not form.plan_code and p.code == 'basic') }}>
+            {{ p.name }} · {{ '{:,}'.format(p.monthly_fee) }}원/월 · 고객 {{ '{:,}'.format(p.max_customers) if p.max_customers else '무제한' }}명
+          </option>
+          {% endfor %}
+        </select>
+        <div class="help">14일 체험 후 구독이 시작됩니다. 데모에서는 실제 결제가 없습니다.</div>
+      </div>
+    </div>
+    <label class="check">
+      <input type="checkbox" name="agree" value="1" required>
+      <span><a href="{{ url_for('public.policy') }}" target="_blank">이용약관·개인정보 처리방침</a>에 동의합니다. (고객 정보는 해당 매장에만 보관·분리됩니다)</span>
+    </label>
+    <button class="btn primary big block mt2" type="submit">매장 등록 신청</button>
+  </form>
+</div>
+{% endblock %}

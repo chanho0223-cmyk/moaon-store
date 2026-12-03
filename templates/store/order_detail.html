@@ -1,0 +1,36 @@
+{% extends "base_public.html" %}
+{% block title %}주문 {{ order.order_no }}{% endblock %}
+{% block main %}
+<div class="row between"><h2>{{ order.order_no }}</h2>
+  <span class="badge {{ {'received':'warn','accepted':'brand','ready':'brand','done':'ok','canceled':'muted'}[order.status] }}">{{ {'received':'접수','accepted':'승인','ready':'준비중','done':'수령완료','canceled':'취소'}[order.status] }}</span></div>
+<p class="muted small">{{ order.created_at | dt }} · 픽업 {{ order.pickup_date or '' }} {{ order.pickup_slot or '' }}</p>
+
+<div class="card">
+  {% for i in items %}
+  <div class="row between" style="padding:.45rem 0;border-bottom:1px solid var(--line)">
+    <div><strong class="small">{{ i.product_name }}</strong> × {{ i.qty }}
+      {% if i.options != '[]' %}<div class="small muted">{{ (i.options | json_load([])) | map(attribute='choice') | join(', ') }}</div>{% endif %}</div>
+    <div class="small">{{ ((i.unit_price + i.options_price) * i.qty) | won }}</div>
+  </div>
+  {% endfor %}
+  {% if order.coupon_discount %}<div class="row between small mt1"><span class="muted">쿠폰</span><span>-{{ order.coupon_discount | won }}</span></div>{% endif %}
+  {% if order.points_used %}<div class="row between small"><span class="muted">포인트</span><span>-{{ '{:,}'.format(order.points_used) }}P</span></div>{% endif %}
+  <div class="row between mt1" style="font-weight:900"><span>결제 금액</span><span>{{ order.total_amount | won }}</span></div>
+  <div class="small muted mt1">결제: {{ '현장 결제' if order.payment_status == 'unpaid' else {'paid':'결제완료(테스트)','refunded':'환불','canceled':'취소'}[order.payment_status] }}</div>
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">진행 상태</h3>
+  {% for key, label, ico in [('received','접수','📝'),('accepted','승인','✅'),('ready','준비중','🍳'),('done','수령완료','🎉')] %}
+  <div class="row" style="gap:.6rem;padding:.4rem 0;opacity:{{ '1' if order.status == key else '.45' }}">
+    <span style="font-size:1.4rem">{{ ico }}</span><strong>{{ label }}</strong>
+    {% if order.status == key %}<span class="badge brand">지금</span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if order.status == 'done' %}
+<div class="note ok mt2">이용해 주셔서 감사합니다. 다음 방문에 포인트를 사용해 보세요.</div>
+{% endif %}
+<a class="btn block mt2" href="{{ url_for('public.order_list', slug=store.slug) }}">내 주문 목록</a>
+{% endblock %}

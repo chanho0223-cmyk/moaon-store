@@ -1,0 +1,129 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf, status_badge with context %}
+{% block title %}매장 설정{% endblock %}
+{% block main %}
+<div class="app-title"><div><h2>매장 설정</h2><div class="sub">{{ current_store.slug }}</div></div></div>
+
+<div class="card" id="info">
+  <h3 style="font-size:1.05rem">매장 정보</h3>
+  <form method="post" enctype="multipart/form-data">
+    {{ csrf() }}<input type="hidden" name="section" value="info">
+    <div class="field"><label>매장 이름</label><input name="name" value="{{ current_store.name }}" required></div>
+    <div class="form-grid">
+      <div class="field"><label>업종</label><input name="category" value="{{ current_store.category or '' }}" placeholder="정육점, 반찬가게, 카페"></div>
+      <div class="field"><label>한 줄 소개</label><input name="tagline" value="{{ current_store.tagline or '' }}" placeholder="오늘 도축한 한우만 올립니다"></div>
+      <div class="field"><label>전화번호</label><input name="phone" type="tel" value="{{ current_store.phone or '' }}"></div>
+      <div class="field"><label>브랜드 색상</label><input name="brand_color" type="color" value="{{ current_store.brand_color }}"></div>
+      <div class="field full"><label>주소</label><input name="address" value="{{ current_store.address or '' }}"></div>
+      <div class="field full"><label>소개</label><textarea name="description">{{ current_store.description or '' }}</textarea></div>
+      <div class="field full"><label>로고 (선택)</label><input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp">
+        <div class="help">2MB 이하 JPG·PNG·WEBP. 고객 화면과 앱 상단에 표시됩니다.</div></div>
+    </div>
+    <button class="btn primary block" type="submit">저장</button>
+  </form>
+</div>
+
+<div class="card mt2" id="hours">
+  <h3 style="font-size:1.05rem">영업시간</h3>
+  <form method="post">
+    {{ csrf() }}<input type="hidden" name="section" value="hours">
+    {% for key in day_keys %}
+    <div class="row" style="gap:.4rem;padding:.35rem 0;border-bottom:1px solid var(--line)">
+      <strong style="width:2.4rem">{{ weekdays[loop.index0] }}</strong>
+      <input type="time" name="{{ key }}_open" value="{{ hours[key].open }}" style="flex:1;min-height:38px">
+      <span class="muted">~</span>
+      <input type="time" name="{{ key }}_close" value="{{ hours[key].close }}" style="flex:1;min-height:38px">
+      <label class="row small" style="gap:.25rem;width:4.2rem"><input type="checkbox" name="{{ key }}_closed" value="1" {{ 'checked' if hours[key].closed }} style="width:18px;height:18px">휴무</label>
+    </div>
+    {% endfor %}
+    <button class="btn primary block mt2" type="submit">영업시간 저장</button>
+  </form>
+</div>
+
+<div class="card mt2" id="points">
+  <h3 style="font-size:1.05rem">포인트</h3>
+  <form method="post">
+    {{ csrf() }}<input type="hidden" name="section" value="points">
+    <label class="check"><input type="checkbox" name="points_enabled" value="1" {{ 'checked' if current_store.points_enabled }}>
+      <span>포인트 적립·사용 사용</span></label>
+    <div class="form-grid">
+      <div class="field"><label>적립률 (%)</label><input name="point_rate" type="number" step="0.1" min="0" max="20"
+        value="{{ '%.2f'|format((current_store.point_rate or 0) * 100) }}"><div class="help">구매 금액의 %를 적립. 예: 1 → 10,000원 구매 시 100P</div></div>
+      <div class="field"><label>유효기간 (일)</label><input name="point_expiry_days" type="number" min="30" max="3650" value="{{ current_store.point_expiry_days }}"></div>
+      <div class="field"><label>적립 최소 금액</label><input name="point_min_amount" type="number" value="{{ current_store.point_min_amount }}"></div>
+    </div>
+    <button class="btn primary block" type="submit">포인트 저장</button>
+  </form>
+</div>
+
+<div class="card mt2" id="commerce">
+  <h3 style="font-size:1.05rem">주문·예약</h3>
+  <form method="post">
+    {{ csrf() }}<input type="hidden" name="section" value="commerce">
+    <label class="check"><input type="checkbox" name="order_enabled" value="1" {{ 'checked' if current_store.order_enabled }}><span>고객 주문 받기</span></label>
+    <label class="check"><input type="checkbox" name="reservation_enabled" value="1" {{ 'checked' if current_store.reservation_enabled }}><span>방문 예약 받기</span></label>
+    <div class="field"><label>픽업 시간대 (한 줄에 하나: 시간, 인원한도)</label>
+      <textarea name="pickup_slots" placeholder="11:00~12:00, 5">{{ slots_text }}</textarea>
+      <div class="help">예: <code>11:00~12:00, 5</code> → 그 시간대 5건까지 접수</div>
+    </div>
+    <button class="btn primary block" type="submit">주문·예약 저장</button>
+  </form>
+</div>
+
+<div class="card mt2" id="sms">
+  <h3 style="font-size:1.05rem">문자 발송 방식</h3>
+  <form method="post">
+    {{ csrf() }}<input type="hidden" name="section" value="sms">
+    <div class="stack">
+      <label class="card tight" style="cursor:pointer;display:flex;gap:.6rem">
+        <input type="radio" name="sms_mode" value="phone_plan" {{ 'checked' if current_store.sms_mode == 'phone_plan' }} style="width:22px;height:22px">
+        <span><strong>휴대전화 요금제 이용</strong><br><small class="muted">서버가 문자를 보내지 않습니다. 사장님 휴대전화의 문자 앱 작성창을 열어 직접 확인·발송합니다. 요금제·통신사에 따라 건당 과금·제한이 있을 수 있고, 무료·무제한을 보장하지 않습니다.</small></span>
+      </label>
+      <label class="card tight" style="cursor:pointer;display:flex;gap:.6rem">
+        <input type="radio" name="sms_mode" value="api" {{ 'checked' if current_store.sms_mode == 'api' }} style="width:22px;height:22px">
+        <span><strong>기업용 문자 API</strong> <span class="badge {{ 'ok' if current_store.api_sender_status == 'registered' else 'warn' }}">{{ {'registered':'발신번호 등록','pending':'심사중','none':'미연동','rejected':'반려'}[current_store.api_sender_status] }}</span><br><small class="muted">발신번호 사전등록과 공급자 계약이 필요합니다. 현재는 <strong>연동 준비/테스트 모드</strong>로 실제 문자가 발송되지 않습니다. 실패해도 유료 API로 자동 전환하지 않습니다.</small></span>
+      </label>
+    </div>
+    <div class="form-grid mt2">
+      <div class="field"><label>발신번호</label><input name="sms_sender" type="tel" value="{{ current_store.sms_sender or '' }}"></div>
+      <div class="field"><label>일일 발송 한도</label><input name="sms_daily_limit" type="number" min="1" max="1000" value="{{ current_store.sms_daily_limit }}"></div>
+      <div class="field"><label>같은 번호 재발송 제한 (일)</label><input name="sms_same_number_days" type="number" min="0" max="365" value="{{ current_store.sms_same_number_days }}"></div>
+      <div class="field"><label>통신사</label><input name="sms_carrier" value="{{ current_store.sms_carrier or '' }}" placeholder="KT, SKT, LGU+"></div>
+      <div class="field"><label>요금제 이름</label><input name="sms_plan_name" value="{{ current_store.sms_plan_name or '' }}"></div>
+      <div class="field"><label>SIM 회선</label><select name="sms_sim_slot">
+        <option value="0" {{ 'selected' if current_store.sms_sim_slot == 0 }}>1번 SIM</option>
+        <option value="1" {{ 'selected' if current_store.sms_sim_slot == 1 }}>2번 SIM</option></select></div>
+      <div class="field"><label>요금제 확인일</label><input name="sms_plan_checked_at" type="date" value="{{ current_store.sms_plan_checked_at or '' }}"></div>
+      <div class="field"><label>API 공급자</label><select name="api_provider">
+        <option value="none" {{ 'selected' if current_store.api_provider == 'none' }}>미연동</option>
+        <option value="aligo" {{ 'selected' if current_store.api_provider == 'aligo' }}>알리고</option>
+        <option value="solapi" {{ 'selected' if current_store.api_provider == 'solapi' }}>솔라피</option></select></div>
+      <div class="field"><label>발신번호 등록 상태</label><select name="api_sender_status">
+        <option value="none" {{ 'selected' if current_store.api_sender_status == 'none' }}>미등록</option>
+        <option value="pending" {{ 'selected' if current_store.api_sender_status == 'pending' }}>심사중</option>
+        <option value="registered" {{ 'selected' if current_store.api_sender_status == 'registered' }}>등록완료</option>
+        <option value="rejected" {{ 'selected' if current_store.api_sender_status == 'rejected' }}>반려</option></select></div>
+    </div>
+    <label class="check"><input type="checkbox" name="api_test_mode" value="1" {{ 'checked' if current_store.api_test_mode }}><span>API 테스트 모드 (실제 발송 없음, 잔액만 차감)</span></label>
+    <div class="note small">문자 충전 잔액: <strong>{{ '{:,}'.format(current_store.api_balance or 0) }}원</strong> (테스트) · 구독료와 분리</div>
+    <button class="btn primary block mt2" type="submit">문자 설정 저장</button>
+  </form>
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">전용 주소 변경</h3>
+  <form method="post" action="{{ url_for('app_store.settings_slug') }}"
+        data-confirm="전용 주소를 바꾸면 이전에 인쇄한 QR은 가입에 쓸 수 없습니다. 계속할까요?">
+    {{ csrf() }}
+    <div class="row"><span class="muted">/s/</span><input name="slug" value="{{ current_store.slug }}" pattern="[a-z0-9-]{3,30}" required></div>
+    <button class="btn block mt1" type="submit">주소 변경</button>
+  </form>
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">구독</h3>
+  <div class="small">요금제: <strong>{{ plan.name if plan else current_store.plan_code }}</strong> · {{ status_badge(current_store.subscription_status) }}</div>
+  <div class="small muted mt1">고객 {{ usage.customers }}/{{ usage.max_customers or '무제한' }} · 직원 {{ usage.staff }}/{{ usage.max_staff or '무제한' }}</div>
+  <div class="small muted">체험 종료 {{ current_store.trial_ends_at | date }}</div>
+</div>
+{% endblock %}

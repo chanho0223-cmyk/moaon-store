@@ -1,0 +1,81 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ '고객 수정' if mode == 'edit' else '고객 등록' }}{% endblock %}
+{% block main %}
+<div class="app-title">
+  <h2>{{ '고객 정보 수정' if mode == 'edit' else '고객 등록' }}</h2>
+  {% if mode == 'edit' %}<a class="small" href="{{ url_for('app_store.customer_detail', customer_id=customer.id) }}">돌아가기</a>{% endif %}
+</div>
+
+{% if mode == 'new' %}
+<div class="card mb2" style="border-style:dashed">
+  <div class="row between">
+    <div><strong>연락처에서 가져오기</strong><div class="small muted">선택한 연락처만 서버로 보냅니다.</div></div>
+    <button type="button" class="btn small" id="contact-picker">연락처 선택</button>
+  </div>
+  <div id="contact-list" class="mt1"></div>
+  <div class="small muted mt1" id="contact-count">0명 선택</div>
+  <form method="post" id="contact-form" class="mt2">
+    {{ csrf() }}
+    <input type="hidden" name="contacts_json" id="contacts-json">
+    <button class="btn block" type="submit">선택한 연락처 등록</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <form method="post">
+    {{ csrf() }}
+    <div class="field">
+      <label for="name">이름</label>
+      <input id="name" name="name" value="{{ form.name }}" maxlength="40" required>
+    </div>
+    <div class="field">
+      <label for="phone">휴대전화 번호</label>
+      <input id="phone" name="phone" type="tel" value="{{ form.phone | phone if form.phone else '' }}"
+             placeholder="010-1234-5678" required>
+      <div class="help">같은 번호는 한 매장에 한 명만 등록됩니다.</div>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="tags">태그</label>
+        <input id="tags" name="tags" value="{{ form.tags | json_load([]) | join(', ') if form.tags and form.tags.startswith('[') else form.tags }}"
+               placeholder="단골, 점심, 등심">
+        <div class="help">쉼표로 구분 (최대 10개)</div>
+      </div>
+      <div class="field">
+        <label for="birth_md">생일 (선택)</label>
+        <input id="birth_md" name="birth_md" value="{{ form.birth_md or '' }}" placeholder="MM-DD">
+      </div>
+      {% if mode == 'new' %}
+      <div class="field">
+        <label for="first_visit_at">첫 방문일 (선택)</label>
+        <input id="first_visit_at" name="first_visit_at" type="date" value="{{ form.first_visit_at }}">
+      </div>
+      {% endif %}
+      <div class="field">
+        <label for="interest_product_id">관심 상품</label>
+        <select id="interest_product_id" name="interest_product_id">
+          <option value="">선택 없음</option>
+          {% for p in products %}
+          <option value="{{ p.id }}" {{ 'selected' if form.interest_product_id|string == p.id|string }}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field full">
+        <label for="memo">메모</label>
+        <textarea id="memo" name="memo" placeholder="취향, 요청사항, 상담 내용">{{ form.memo or '' }}</textarea>
+      </div>
+    </div>
+    {% if mode == 'new' %}
+    <label class="check">
+      <input type="checkbox" name="consent" value="1" {{ 'checked' if form.marketing_consent }}>
+      <span><strong>마케팅 정보 수신동의</strong><br><small class="muted">동의일시와 경로(매장 직접등록)가 기록됩니다. 동의하지 않아도 고객 등록은 됩니다.</small></span>
+    </label>
+    {% else %}
+    <div class="note small">수신동의 변경은 고객 상세 화면에서 할 수 있습니다. 변경 이력이 모두 남습니다.</div>
+    {% endif %}
+    <button class="btn primary big block mt2" type="submit">{{ '수정 저장' if mode == 'edit' else '고객 등록' }}</button>
+  </form>
+</div>
+{% endblock %}

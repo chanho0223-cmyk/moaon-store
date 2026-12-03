@@ -1,0 +1,106 @@
+{% extends "base_app.html" %}
+{% block title %}홈{% endblock %}
+{% block main %}
+<div class="app-title">
+  <div>
+    <h2>{{ current_user.name }}님</h2>
+    <div class="sub">{{ stats.today.n }}건 방문 · {{ stats.orders_open }}건 처리할 주문
+      {% if trial_left is not none %} · 체험 {{ trial_left }}일 남음{% endif %}</div>
+  </div>
+  <span class="badge {{ 'ok' if open_state.open else 'muted' }}">{{ open_state.label }}</span>
+</div>
+
+{% if trial_left is not none and trial_left <= 3 %}
+<div class="note warn mb2">무료 체험이 {{ trial_left }}일 남았습니다. 구독을 계속하려면 운영자에게 문의해 주세요.</div>
+{% endif %}
+
+<div class="big-stat">
+  <div class="kpi">
+    <div class="label">전체 고객</div>
+    <div class="value">{{ '{:,}'.format(stats.customers.total or 0) }}<span class="small muted">명</span></div>
+    <div class="sub">이번 달 신규 {{ stats.customers.new30 or 0 }}명</div>
+  </div>
+  <div class="kpi">
+    <div class="label">오늘 방문</div>
+    <div class="value">{{ stats.today.n }}<span class="small muted">건</span></div>
+    <div class="sub">오늘 구매 {{ stats.today.amount | won }}</div>
+  </div>
+</div>
+<div class="grid two mt2">
+  <div class="kpi">
+    <div class="label">이번 달 구매 기록</div>
+    <div class="value">{{ stats.month.amount | won }}</div>
+    <div class="sub">{{ stats.month.n }}건 · 매장 입력 기준</div>
+  </div>
+  <div class="kpi">
+    <div class="label">고객 보유 포인트</div>
+    <div class="value">{{ '{:,}'.format(stats.customers.points or 0) }}<span class="small muted">P</span></div>
+    <div class="sub">수신동의 {{ stats.customers.consented or 0 }}명</div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-head"><h2>바로 하기</h2></div>
+  <div class="quick-grid">
+    {% if can('customers.edit') %}
+    <a class="quick" href="{{ url_for('app_store.customer_new') }}"><span class="ico">➕</span><span><strong>고객 등록</strong><small>직접·연락처</small></span></a>
+    {% endif %}
+    {% if can('settings.manage') %}
+    <a class="quick" href="{{ url_for('app_store.qr') }}"><span class="ico">📱</span><span><strong>매장 QR</strong><small>고객 가입</small></span></a>
+    {% endif %}
+    {% if can('sms.send') %}
+    <a class="quick" href="{{ url_for('app_store.sms') }}"><span class="ico">💬</span><span><strong>문자 보내기</strong><small>동의 고객에게</small></span></a>
+    {% endif %}
+    {% if can('orders.manage') %}
+    <a class="quick" href="{{ url_for('app_store.order_page') }}"><span class="ico">🧾</span><span><strong>주문 관리</strong><small>{{ stats.orders_open }}건 대기</small></span></a>
+    {% endif %}
+    {% if can('promo.use') %}
+    <a class="quick" href="{{ url_for('app_store.promo_page') }}"><span class="ico">🤖</span><span><strong>AI 홍보자료</strong><small>{{ snippets.ai_used }}/{{ snippets.ai_limit }}회 사용</small></span></a>
+    {% endif %}
+    {% if can('coupons.manage') %}
+    <a class="quick" href="{{ url_for('app_store.coupon_page') }}"><span class="ico">🎁</span><span><strong>쿠폰</strong><small>발급·사용</small></span></a>
+    {% endif %}
+  </div>
+</div>
+
+{% if snippets.sms_pending or snippets.calls_today %}
+<div class="note mb2">
+  {% if snippets.sms_pending %}문자 작성창으로 준비된 건이 <strong>{{ snippets.sms_pending }}건</strong> 있습니다. 실제 발송은 문자 앱에서 확인해 주세요.<br>{% endif %}
+  {% if snippets.calls_today %}오늘 통화 이벤트 <strong>{{ snippets.calls_today }}건</strong>이 처리되었습니다.{% endif %}
+</div>
+{% endif %}
+
+<div class="section">
+  <div class="section-head"><h2>최근 고객</h2><a class="small" href="{{ url_for('app_store.customers') }}">전체</a></div>
+  <div class="card tight">
+    {% if stats.recent %}
+      {% for c in stats.recent %}
+      <a class="list-item" href="{{ url_for('app_store.customer_detail', customer_id=c.id) }}">
+        <div class="avatar">{{ c.name[0] }}</div>
+        <div class="body"><strong>{{ c.name }}</strong><small>{{ c.phone | phone }} · {{ c.created_at | relative }} 등록</small></div>
+        <div class="right small muted">{{ '{:,}'.format(c.point_balance) }}P</div>
+      </a>
+      {% endfor %}
+    {% else %}
+      <div class="empty">아직 고객이 없습니다.<br><a href="{{ url_for('app_store.customer_new') }}">첫 고객을 등록</a>해 보세요.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="section">
+  <div class="card">
+    <div class="row between">
+      <div>
+        <strong>{{ plan.name if plan else '요금제' }}</strong>
+        <div class="small muted">
+          고객 {{ usage.customers }}/{{ usage.max_customers or '무제한' }}명 ·
+          직원 {{ usage.staff }}/{{ usage.max_staff or '무제한' }}명
+        </div>
+      </div>
+      <span class="badge {{ 'ok' if current_store.subscription_status == 'active' else 'warn' }}">
+        {{ {'trial':'체험중','active':'구독중','past_due':'미납','canceled':'해지'}[current_store.subscription_status] }}
+      </span>
+    </div>
+  </div>
+</div>
+{% endblock %}

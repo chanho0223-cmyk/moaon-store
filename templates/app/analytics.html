@@ -1,0 +1,53 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}성과 분석{% endblock %}
+{% block main %}
+<div class="app-title">
+  <div><h2>성과 분석</h2><div class="sub">최근 {{ metrics.days }}일 · 확인 가능한 값</div></div>
+  <form method="get"><select name="days" onchange="this.form.submit()" style="min-height:36px">
+    {% for d in [7,30,90,365] %}<option value="{{ d }}" {{ 'selected' if metrics.days == d }}>최근 {{ d }}일</option>{% endfor %}
+  </select></form>
+</div>
+
+<div class="note small mb2">{{ metrics.note }}</div>
+
+<div class="grid two">
+  <div class="kpi"><div class="label">신규 고객</div><div class="value">{{ metrics.customers.new or 0 }}명</div>
+    <div class="sub">전체 {{ metrics.customers.total }}명 · 수신동의 {{ metrics.customers.consented or 0 }}명</div></div>
+  <div class="kpi"><div class="label">방문 고객</div><div class="value">{{ metrics.customers.visited or 0 }}명</div>
+    <div class="sub">{{ metrics.days }}일 내 방문 기록</div></div>
+  <div class="kpi"><div class="label">매장 입력 구매</div><div class="value">{{ metrics.purchases.amount | won }}</div>
+    <div class="sub">{{ metrics.purchases.n }}건 · 입력된 금액 기준</div></div>
+  <div class="kpi"><div class="label">주문</div><div class="value">{{ metrics.orders.n }}건</div>
+    <div class="sub">완료 금액 {{ metrics.orders.done_amount | won }} · 취소 {{ metrics.orders.canceled or 0 }}</div></div>
+  <div class="kpi"><div class="label">쿠폰</div><div class="value">{{ metrics.coupons.used or 0 }}건 사용</div>
+    <div class="sub">발급 {{ metrics.coupons.issued or 0 }}건</div></div>
+  <div class="kpi"><div class="label">문자·링크</div><div class="value">{{ metrics.sms }}건</div>
+    <div class="sub">추적 링크 클릭 {{ metrics.clicks }}회</div></div>
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">추적 링크</h3>
+  <p class="small muted">문자에 넣으면 클릭 수를 셀 수 있습니다. 매출 전체를 단정하지 않고, 링크·쿠폰 기준으로만 확인합니다.</p>
+  <form method="post" action="{{ url_for('app_store.link_create') }}">
+    {{ csrf() }}
+    <div class="form-grid">
+      <div class="field"><label class="small">이름</label><input name="label" placeholder="12월 문자 링크"></div>
+      <div class="field"><label class="small">연결</label><select name="target_path">
+        <option value="/s/{{ current_store.slug }}">매장 홈</option>
+        <option value="/s/{{ current_store.slug }}/order">주문 화면</option>
+      </select></div>
+    </div>
+    <button class="btn block" type="submit">링크 만들기</button>
+  </form>
+  {% for l in links %}
+  <div class="row between small" style="padding:.5rem 0;border-bottom:1px solid var(--line)">
+    <div><strong>{{ l.label or l.code }}</strong><div class="muted">{{ request.host_url }}t/{{ l.code }}</div></div>
+    <div class="row" style="gap:.3rem"><span class="badge">{{ l.clicks }}회</span>
+      <button class="btn small" type="button" data-copy="{{ request.host_url }}t/{{ l.code }}">복사</button></div>
+  </div>
+  {% else %}
+  <div class="small muted">만든 링크가 없습니다.</div>
+  {% endfor %}
+</div>
+{% endblock %}

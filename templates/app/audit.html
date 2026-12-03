@@ -1,0 +1,43 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import pagination with context %}
+{% block title %}감사 로그{% endblock %}
+{% block main %}
+<div class="app-title">
+  <div><h2>감사 로그</h2><div class="sub">주요 작업의 담당자·시간·변경 내용</div></div>
+</div>
+<form class="card tight mb2" method="get">
+  <div class="form-grid">
+    <div class="field"><label class="small">작업</label>
+      <select name="action"><option value="">전체</option>
+        {% for value, label in action_options %}<option value="{{ value }}" {{ 'selected' if action == value }}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label class="small">담당자</label><input name="actor" value="{{ actor }}" placeholder="이름"></div>
+    <div class="field"><label class="small">시작일</label><input type="date" name="from" value="{{ date_from }}"></div>
+    <div class="field"><label class="small">종료일</label><input type="date" name="to" value="{{ date_to }}"></div>
+  </div>
+  <button class="btn block" type="submit">검색</button>
+</form>
+
+{% if logs %}
+<div class="stack">
+  {% for log in logs %}
+  <div class="card tight">
+    <div class="row between">
+      <strong class="small">{{ log.action_label }}</strong>
+      <span class="small muted">{{ log.created_at | dt }}</span>
+    </div>
+    <div class="small muted">{{ log.actor_name }} ({{ {'store':'매장','platform':'운영자','system':'시스템','customer':'고객'}.get(log.actor_type, log.actor_type) }})
+      {% if log.target_type %} · {{ log.target_type }} #{{ log.target_id }}{% endif %}</div>
+    {% if log.detail_dict %}
+    <details class="small mt1"><summary class="muted">변경 내용 보기</summary>
+      <pre style="white-space:pre-wrap;word-break:break-all;font-size:.78rem;background:#f9fafb;padding:.6rem;border-radius:8px;margin:.4rem 0 0">{{ log.detail_dict | tojson(indent=2) }}</pre>
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{{ pagination(page, pages, total) }}
+{% else %}
+<div class="empty card">기록이 없습니다.</div>
+{% endif %}
+{% endblock %}

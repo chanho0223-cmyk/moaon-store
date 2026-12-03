@@ -1,0 +1,50 @@
+{% from "_macros.html" import csrf, flashes, status_badge, pagination with context %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}운영자{% endblock %} · 모아온 관리자</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="admin-body">
+<div class="admin-layout">
+  <aside class="admin-side">
+    <div class="brand">모아온 <small>서비스 운영자</small></div>
+    <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' }}">📊 대시보드</a>
+    <div class="group">매장</div>
+    <a href="{{ url_for('admin.stores') }}" class="{{ 'active' if request.endpoint in ('admin.stores', 'admin.store_detail') }}">🏪 매장 관리</a>
+    <div class="group">요금</div>
+    <a href="{{ url_for('admin.plans') }}" class="{{ 'active' if request.endpoint == 'admin.plans' }}">💳 요금제</a>
+    <a href="{{ url_for('admin.subscriptions') }}" class="{{ 'active' if request.endpoint == 'admin.subscriptions' }}">🧾 구독·청구</a>
+    <div class="group">기록</div>
+    <a href="{{ url_for('admin.audit_log') }}" class="{{ 'active' if request.endpoint == 'admin.audit_log' }}">📜 감사 로그</a>
+    <div class="group">바로가기</div>
+    <a href="{{ url_for('public.home') }}" target="_blank">↗ 서비스 홈</a>
+    <a href="{{ url_for('auth.login') }}" target="_blank">↗ 사장님 앱 로그인</a>
+  </aside>
+  <div class="admin-content">
+    <div class="admin-top">
+      <h1>{% block heading %}운영자{% endblock %}</h1>
+      <div class="admin-user">
+        {{ g.admin.name if g.admin }}<br>
+        <form method="post" action="{{ url_for('admin.logout') }}" class="inline-form">
+          {{ csrf() }}<button class="linkish" type="submit">로그아웃</button>
+        </form>
+      </div>
+    </div>
+    <nav class="admin-mobile-nav">
+      <a href="{{ url_for('admin.dashboard') }}">대시보드</a>
+      <a href="{{ url_for('admin.stores') }}">매장</a>
+      <a href="{{ url_for('admin.plans') }}">요금제</a>
+      <a href="{{ url_for('admin.subscriptions') }}">구독</a>
+      <a href="{{ url_for('admin.audit_log') }}">감사 로그</a>
+    </nav>
+    {{ flashes() }}
+    {% block main %}{% endblock %}
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

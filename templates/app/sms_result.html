@@ -1,0 +1,38 @@
+{% extends "base_app.html" %}
+{% block title %}발송 결과{% endblock %}
+{% block main %}
+<div class="app-title"><h2>{{ '작성창 준비 완료' if result.mode == 'phone_plan' else '발송 처리 결과' }}</h2>
+  <a class="small" href="{{ url_for('app_store.sms') }}">문자 화면</a></div>
+
+<div class="card">
+  <div class="note {{ 'warn' if result.mode == 'phone_plan' else 'ok' }}">{{ result.notice }}</div>
+  <div class="grid three mt2">
+    <div class="kpi"><div class="label">{{ '작성창' if result.mode == 'phone_plan' else '성공' }}</div>
+      <div class="value">{{ result.prepared if result.mode == 'phone_plan' else result.get('sent', 0) }}</div></div>
+    <div class="kpi"><div class="label">실패</div><div class="value">{{ result.get('failed', 0) }}</div></div>
+    <div class="kpi"><div class="label">비용</div><div class="value">{% if result.mode == 'phone_plan' %}통신사 별도{% else %}{{ '{:,}'.format(result.get('cost', 0)) }}원{% endif %}</div></div>
+  </div>
+  {% if result.test_mode %}<div class="small muted mt1">테스트 모드 · 실제 문자는 발송되지 않았습니다.</div>{% endif %}
+</div>
+
+{% if result.mode == 'phone_plan' and result.composers %}
+<div class="card mt2">
+  <div class="row between"><h3 style="font-size:1.05rem;margin:0">문자 앱에서 보내기</h3>
+    <span class="small muted">{{ result.composers|length }}명</span></div>
+  <div class="note warn small mt1">아래 버튼은 문자 앱 작성창을 엽니다. <strong>발송 여부는 문자 앱에서 확인</strong>해야 하며, 모아온은 발송 성공으로 기록하지 않습니다.</div>
+  <div class="stack mt1">
+    {% for c in result.composers %}
+    <div class="row between" style="padding:.45rem 0;border-bottom:1px solid var(--line)">
+      <div><strong class="small">{{ c.customer }}</strong><div class="small muted">{{ c.phone }}</div></div>
+      <a class="btn small primary" href="{{ c.uri }}">문자 앱 열기</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card mt2">
+  <div class="small muted">보낸 내용</div>
+  <div style="white-space:pre-wrap;margin-top:.3rem">{{ result.body }}</div>
+</div>
+{% endblock %}

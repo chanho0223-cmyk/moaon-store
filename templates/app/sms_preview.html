@@ -1,0 +1,70 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}발송 전 확인{% endblock %}
+{% block main %}
+<div class="app-title">
+  <div><h2>발송 전 확인</h2><div class="sub">대상·제외·방식·비용을 확인하세요</div></div>
+  <a class="small" href="{{ url_for('app_store.sms') }}">돌아가기</a>
+</div>
+
+{% if pv.night_blocked %}
+<div class="note danger"><strong>지금은 광고성 문자를 보낼 수 없습니다.</strong><br>
+  밤 9시~아침 8시에는 광고성 문자를 보낼 수 없습니다. 아침 8시 이후로 예약하거나 낮에 보내 주세요.</div>
+{% endif %}
+
+<div class="card">
+  <div class="row between">
+    <div><div class="small muted">받는 사람</div><div style="font-size:1.8rem;font-weight:900">{{ pv.eligible_count }}명</div></div>
+    <span class="badge {{ 'brand' if pv.mode == 'phone_plan' else 'warn' }}">{{ '휴대전화 요금제' if pv.mode == 'phone_plan' else '문자 API · 테스트' }}</span>
+  </div>
+  <div class="grid two mt2">
+    <div class="small">후보 {{ pv.total_candidates }}명</div>
+    <div class="small">제외 {{ pv.excluded_count }}명</div>
+  </div>
+  <div class="small muted mt1">
+    수신거부 {{ pv.excluded.optout }} · 미동의 {{ pv.excluded.no_consent }} ·
+    중복 {{ pv.excluded.duplicate }} · 번호오류 {{ pv.excluded.invalid }} · 일한도 {{ pv.excluded.daily_limit }}
+  </div>
+  {% if pv.batch_note %}<div class="note warn small mt1">{{ pv.batch_note }}</div>{% endif %}
+</div>
+
+<div class="card mt2">
+  <div class="small muted">보낼 내용 ({{ pv.estimate.type }} · {{ pv.estimate.bytes }}바이트)</div>
+  <div style="white-space:pre-wrap;background:#f9fafb;border-radius:10px;padding:.8rem;margin-top:.4rem">{{ pv.body }}</div>
+  <div class="row between mt1 small">
+    <span>예상 비용</span>
+    {% if pv.mode == 'phone_plan' %}
+    <strong>통신사 요금제에 따라 별도 <span class="muted">(모아온에서 잔여량·과금 확인 불가)</span></strong>
+    {% else %}
+    <strong>{{ '{:,}'.format(pv.estimate.total) }}원 <span class="muted">(테스트 단가 {{ pv.estimate.unit }}원/건)</span></strong>
+    {% endif %}
+  </div>
+</div>
+
+{% if pv.mode == 'phone_plan' %}
+<div class="note warn mt2">
+  휴대전화 요금제 모드: 서버는 문자를 보내지 않습니다. 확인하면 <strong>사람마다 문자 앱 작성창</strong>이 준비되고,
+  실제 발송은 사장님이 문자 앱에서 해야 합니다. 작성창을 여는 것은 발송 성공이 아닙니다.
+</div>
+{% else %}
+<div class="note mt2">
+  API 모드: {{ '테스트 모드로 실제 문자는 발송되지 않고, 테스트 잔액에서만 차감됩니다.' if pv.test_mode else '발송 후 실패 사유가 기록됩니다.' }}
+  실패해도 다른 유료 방식으로 자동 전환하지 않습니다.
+</div>
+{% endif %}
+
+<form method="post" action="{{ url_for('app_store.sms_send') }}" class="mt2">
+  {{ csrf() }}
+  <input type="hidden" name="body" value="{{ pv.body }}">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <input type="hidden" name="segment" value="{{ segment }}">
+  {% if draft_id %}<input type="hidden" name="draft_id" value="{{ draft_id }}">{% endif %}
+  <label class="check">
+    <input type="checkbox" name="confirm" value="1" required {{ 'disabled' if pv.night_blocked or pv.eligible_count == 0 }}>
+    <span>위 대상·제외·방식·예상 비용을 확인했습니다. 발송합니다.</span>
+  </label>
+  <button class="btn primary big block" type="submit" {{ 'disabled' if pv.night_blocked or pv.eligible_count == 0 }}>
+    {{ '작성창 준비하기' if pv.mode == 'phone_plan' else '테스트 발송하기' }}
+  </button>
+</form>
+{% endblock %}

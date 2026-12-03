@@ -1,0 +1,80 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf, status_badge with context %}
+{% block title %}주문 {{ order.order_no }}{% endblock %}
+{% block main %}
+<div class="app-title">
+  <div><h2>{{ order.order_no }}</h2><div class="sub">{{ order.created_at | dt }}</div></div>
+  <a class="small" href="{{ url_for('app_store.order_page') }}">주문 목록</a>
+</div>
+
+<div class="card">
+  <div class="row between">
+    <div><strong>{{ order.customer_name }}</strong><div class="small muted">{{ order.customer_phone | phone }}</div></div>
+    <div class="right">{{ status_badge(order.status) }} {{ status_badge(order.payment_status) }}</div>
+  </div>
+  <div class="divider"></div>
+  <div class="small">픽업: {{ order.pickup_date or '-' }} {{ order.pickup_slot or '' }}</div>
+  {% if order.note %}<div class="small muted mt1">요청: {{ order.note }}</div>{% endif %}
+  {% if customer %}<a class="btn small mt2" href="{{ url_for('app_store.customer_detail', customer_id=customer.id) }}">고객 정보</a>{% endif %}
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">주문 내용</h3>
+  {% for i in items %}
+  <div class="row between" style="padding:.45rem 0;border-bottom:1px solid var(--line)">
+    <div><strong class="small">{{ i.product_name }}</strong> × {{ i.qty }}
+      {% if i.options != '[]' %}<div class="small muted">{{ (i.options | json_load([])) | map(attribute='choice') | join(', ') }}</div>{% endif %}</div>
+    <div class="small">{{ ((i.unit_price + i.options_price) * i.qty) | won }}</div>
+  </div>
+  {% endfor %}
+  <div class="row between small mt1"><span class="muted">상품 합계</span><span>{{ (order.total_amount + order.coupon_discount + order.points_used) | won }}</span></div>
+  {% if order.coupon_discount %}<div class="row between small"><span class="muted">쿠폰 할인</span><span>-{{ order.coupon_discount | won }}</span></div>{% endif %}
+  {% if order.points_used %}<div class="row between small"><span class="muted">포인트 사용</span><span>-{{ '{:,}'.format(order.points_used) }}P</span></div>{% endif %}
+  <div class="row between mt1" style="font-weight:900"><span>결제 금액</span><span>{{ order.total_amount | won }}</span></div>
+  <div class="small muted mt1">결제 방식: {{ '현장결제' if order.payment_method == 'on_site' else '테스트 카드' }} · PG 연동 전 테스트 상태입니다.</div>
+  {% if order.coupon_issue_id and coupon %}
+  <div class="small muted">사용 쿠폰: {{ coupon.coupon_name }} {{ coupon.code }}</div>
+  {% endif %}
+</div>
+
+{% if order.status not in ('done', 'canceled') %}
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">상태 바꾸기</h3>
+  <div class="btn-group">
+    {% if order.status == 'received' %}
+    <form method="post" action="{{ url_for('app_store.order_status', order_id=order.id) }}">{{ csrf() }}
+      <input type="hidden" name="status" value="accepted"><button class="btn primary" type="submit">주문 승인</button></form>
+    {% elif order.status == 'accepted' %}
+    <form method="post" action="{{ url_for('app_store.order_status', order_id=order.id) }}">{{ csrf() }}
+      <input type="hidden" name="status" value="ready"><button class="btn primary" type="submit">준비 시작</button></form>
+    {% elif order.status == 'ready' %}
+    <form method="post" action="{{ url_for('app_store.order_status', order_id=order.id) }}">{{ csrf() }}
+      <input type="hidden" name="status" value="done"><button class="btn primary" type="submit">수령 완료</button></form>
+    {% endif %}
+    <form method="post" action="{{ url_for('app_store.order_cancel', order_id=order.id) }}"
+          data-confirm="주문을 취소할까요? 재고·쿠폰·포인트가 복원됩니다.">
+      {{ csrf() }}<input type="hidden" name="reason" value="매장 취소">
+      <button class="btn danger" type="submit">주문 취소</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">결제 (테스트)</h3>
+  <div class="btn-group">
+    {% if order.payment_status == 'unpaid' %}
+    <form method="post" action="{{ url_for('app_store.order_payment', order_id=order.id) }}">{{ csrf() }}
+      <input type="hidden" name="payment_status" value="paid">
+      <button class="btn" type="submit">결제완료로 표시</button></form>
+    {% endif %}
+    {% if order.status == 'done' and order.payment_status != 'refunded' and can('refunds.issue') %}
+    <form method="post" action="{{ url_for('app_store.order_refund', order_id=order.id) }}"
+          data-confirm="환불할까요? 재고·쿠폰·포인트가 복원됩니다.">
+      {{ csrf() }}<input type="hidden" name="reason" value="고객 요청">
+      <button class="btn danger" type="submit">환불 처리</button></form>
+    {% endif %}
+  </div>
+  <div class="help mt1">실제 카드 결제·PG 연동은 준비 단계입니다. 카드 정보는 저장하지 않습니다.</div>
+</div>
+{% endblock %}

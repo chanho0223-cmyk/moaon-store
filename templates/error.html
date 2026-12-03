@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ status }} · 모아온</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body style="display:grid;place-items:center;min-height:100vh;padding:1rem">
+  <div class="card center" style="max-width:460px;width:100%">
+    <div style="font-size:3rem">{{ '🔒' if status == 403 else '🧭' if status == 404 else '⚠️' }}</div>
+    <h1 style="margin-top:.4rem">{{ title }}</h1>
+    <p class="muted">{{ message }}</p>
+    <div class="btn-group mt2" style="justify-content:center">
+      <a class="btn" href="javascript:history.back()">뒤로</a>
+      <a class="btn primary" href="{{ url_for('public.home') }}">처음으로</a>
+    </div>
+    <p class="small muted mt2">오류 코드 {{ status }}</p>
+  </div>
+</body>
+</html>

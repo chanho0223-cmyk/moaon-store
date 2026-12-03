@@ -1,0 +1,35 @@
+{% from "_macros.html" import csrf, flashes with context %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}모아온 단골매장{% endblock %}</title>
+  <meta name="description" content="소상공인의 단골 고객 관리·문자·쿠폰·주문·픽업예약을 한 곳에서. 매장마다 완전히 분리된 월 구독 서비스.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-brand" href="{{ url_for('public.home') }}">모아온<span>.</span></a>
+    <nav class="site-nav">
+      <a class="btn ghost hide-sm" href="#features">기능</a>
+      <a class="btn ghost hide-sm" href="#pricing">요금제</a>
+      <a class="btn" href="{{ url_for('auth.login') }}">사장님 로그인</a>
+      <a class="btn primary" href="{{ url_for('auth.signup') }}">매장 시작하기</a>
+    </nav>
+  </div>
+</header>
+{{ flashes() }}
+{% block main %}{% endblock %}
+<footer class="site-footer">
+  <div style="max-width:1100px;margin:0 auto">
+    <strong>모아온 단골매장</strong> · 소상공인 단골 고객 서비스<br>
+    문자 발송은 휴대전화 요금제 이용 또는 문자 API(계약 후) 방식이며, 실제 결제·문자 발송은 계약 전 테스트 모드로 동작합니다.<br>
+    © {{ current_year }} 모아온. 개인정보는 매장별로 분리 보관됩니다. · <a href="{{ url_for('public.policy') }}">이용약관·개인정보</a>
+    <span style="float:right"><a href="{{ url_for('admin.login') }}">서비스 운영자</a></span>
+  </div>
+</footer>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

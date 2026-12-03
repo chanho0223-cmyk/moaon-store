@@ -1,0 +1,36 @@
+{% extends "base_app.html" %}
+{% block title %}등록 결과{% endblock %}
+{% block main %}
+<div class="app-title"><h2>고객 등록 결과</h2><a class="small" href="{{ url_for('app_store.import_customers') }}">다시 등록</a></div>
+<div class="card">
+  <div class="small muted">{{ job.filename or '연락처 선택' }} · {{ job.created_at | dt }} · {{ job.source }}</div>
+  <div class="grid three mt2">
+    <div class="kpi"><div class="label">전체</div><div class="value">{{ job.total }}</div></div>
+    <div class="kpi"><div class="label">등록</div><div class="value" style="color:var(--ok)">{{ job.created }}</div></div>
+    <div class="kpi"><div class="label">제외·오류</div><div class="value" style="color:var(--warn)">{{ job.skipped + job.failed }}</div></div>
+  </div>
+  <p class="small muted mt2">제외 {{ job.skipped }}명(중복·이미 등록) · 오류 {{ job.failed }}명(번호 형식 등)</p>
+  <div class="btn-group">
+    <a class="btn primary" href="{{ url_for('app_store.customers') }}">고객 목록 보기</a>
+    <a class="btn" href="{{ url_for('app_store.import_customers') }}">더 등록</a>
+  </div>
+</div>
+{% if job.errors_list %}
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">제외·오류 상세</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>행</th><th>이름</th><th>전화번호</th><th>사유</th></tr></thead>
+      <tbody>
+        {% for e in job.errors_list %}
+        <tr><td>{{ e.row }}</td><td>{{ e.name }}</td><td>{{ e.phone }}</td><td class="small">{{ e.reason }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if job.skipped + job.failed > job.errors_list|length %}
+  <p class="small muted mt1">최대 50건까지만 표시합니다.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

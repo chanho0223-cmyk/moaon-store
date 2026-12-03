@@ -1,0 +1,42 @@
+{% extends "base_public.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}주문하기{% endblock %}
+{% block main %}
+<h2>주문하기</h2>
+<p class="muted small">{{ customer.name }}님 · 보유 포인트 {{ '{:,}'.format(customer.point_balance) }}P</p>
+
+<form method="post" class="card mt2">
+  {{ csrf() }}
+  <div class="field">
+    <label for="product-select">상품</label>
+    <select name="product_id" id="product-select" required>
+      {% for p in products %}
+      <option value="{{ p.id }}" {{ 'selected' if request.args.get('product')|string == p.id|string }} {{ 'disabled' if p.sold_out }}>
+        {{ p.name }} · {{ p.price | won }}{{ ' (품절)' if p.sold_out }}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div id="product-options"></div>
+  <div class="form-grid">
+    <div class="field"><label for="qty">수량</label><input id="qty" name="qty" type="number" min="1" max="99" value="1"></div>
+    <div class="field"><label>예상 금액</label><div id="order-total" style="font-size:1.2rem;font-weight:900;padding:.55rem 0">-</div></div>
+    <div class="field"><label>픽업 날짜</label><select name="pickup_date">
+      {% for d in dates %}<option value="{{ d }}">{{ d }} ({{ ['월','화','수','목','금','토','일'][loop.index0 % 7] }})</option>{% endfor %}
+    </select></div>
+    <div class="field"><label>픽업 시간</label><select name="pickup_slot">
+      {% for s in slots %}<option value="{{ s.label }}">{{ s.label }}{% if s.capacity %} ({{ s.capacity }}건까지){% endif %}</option>{% else %}<option value="">시간 미지정</option>{% endfor %}
+    </select></div>
+    <div class="field"><label>주문자 이름</label><input name="name" value="{{ customer.name }}"></div>
+    <div class="field"><label>연락처</label><input name="phone" value="{{ customer.phone | phone }}"></div>
+    <div class="field"><label>포인트 사용</label><input name="points_used" type="number" min="0" max="{{ customer.point_balance }}" value="0"></div>
+    <div class="field"><label>쿠폰 코드</label><input name="coupon_code" placeholder="MXXXXXXXX"></div>
+    <div class="field full"><label>요청 사항</label><input name="note" placeholder="예: 등심 도톰하게"></div>
+  </div>
+  <div class="note small">결제는 <strong>매장에서 현장 결제</strong>입니다. 지금은 카드 결제가 이루어지지 않습니다.</div>
+  <button class="btn primary big block mt2" type="submit">주문 접수</button>
+</form>
+
+<a class="btn block mt2" href="{{ url_for('public.order_list', slug=store.slug) }}">내 주문 보기</a>
+<script>window.MOAON_PRODUCTS = {{ products | tojson }};</script>
+{% endblock %}

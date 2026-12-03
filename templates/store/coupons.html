@@ -1,0 +1,24 @@
+{% extends "base_public.html" %}
+{% block title %}내 쿠폰{% endblock %}
+{% block main %}
+<h2>내 쿠폰</h2>
+<p class="muted small">{{ customer.name }}님이 받은 쿠폰입니다. 주문할 때 코드를 입력하세요.</p>
+{% for c in coupons %}
+<div class="card mb2">
+  <div class="row between">
+    <strong>{{ c.coupon_name }}</strong>
+    <span class="badge {{ {'issued':'ok','used':'muted','expired':'muted','canceled':'muted'}[c.status] }}">{{ {'issued':'사용가능','used':'사용완료','expired':'만료','canceled':'취소'}[c.status] }}</span>
+  </div>
+  <div class="small mt1">{{ '{:,}'.format(c.discount_value) }}{{ '원' if c.discount_type == 'amount' else '%' }} 할인
+    {% if c.min_amount %} · {{ '{:,}'.format(c.min_amount) }}원 이상 주문{% endif %}</div>
+  <div class="row between mt1">
+    <span class="badge line mono">{{ c.code }}</span>
+    <button class="btn small" type="button" data-copy="{{ c.code }}">코드 복사</button>
+  </div>
+  <div class="small muted mt1">발급 {{ c.issued_at | date }}{% if c.expires_at %} · 만료 {{ c.expires_at | date }}{% endif %}</div>
+</div>
+{% else %}
+<div class="empty card">받은 쿠폰이 없습니다.</div>
+{% endfor %}
+<a class="btn block" href="{{ url_for('public.points', slug=store.slug) }}">포인트로 돌아가기</a>
+{% endblock %}

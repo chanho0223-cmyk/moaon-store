@@ -1,0 +1,20 @@
+{% extends "base_public.html" %}
+{% block title %}{{ store.name }}{% endblock %}
+{% block main %}
+<div class="card center mt3">
+  <div style="font-size:2.6rem">
+    {% if store.status == 'pending' %}🕒{% elif store.status == 'suspended' %}⏸️{% else %}🚪{% endif %}
+  </div>
+  <h2>
+    {% if store.status == 'pending' %}준비 중인 매장입니다
+    {% elif store.status == 'suspended' %}지금은 이용할 수 없습니다
+    {% else %}이용이 종료된 매장입니다{% endif %}
+  </h2>
+  <p class="muted">
+    {% if store.status == 'pending' %}운영자 확인 후 고객 화면이 열립니다.
+    {% elif store.status == 'suspended' %}매장 운영 중지로 잠시 주문·예약을 받지 않습니다. 매장으로 문의해 주세요.
+    {% else %}매장 이용이 종료되었습니다. 방문해 주셔서 감사합니다.{% endif %}
+  </p>
+  {% if store.phone %}<a class="btn big" href="tel:{{ store.phone }}">매장에 전화하기</a>{% endif %}
+</div>
+{% endblock %}

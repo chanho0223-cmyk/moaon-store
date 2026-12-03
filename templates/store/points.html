@@ -1,0 +1,51 @@
+{% extends "base_public.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}내 포인트{% endblock %}
+{% block main %}
+<div class="point-card">
+  <div class="row between"><span class="small" style="opacity:.75">보유 포인트</span>
+    <form method="post" action="{{ url_for('public.points_logout', slug=store.slug) }}">{{ csrf() }}
+      <button class="btn small" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3);color:#fff" type="submit">나가기</button></form>
+  </div>
+  <div class="balance">{{ '{:,}'.format(customer.point_balance) }}P</div>
+  <div class="small mt1">{{ customer.name }} · 회원번호 <span class="code">{{ '%02d-%05d'|format(store.id, customer.id) }}</span></div>
+  {% if expiring and expiring.points %}
+  <div class="small mt1" style="color:#fde68a">30일 안에 {{ '{:,}'.format(expiring.points) }}P가 만료됩니다.</div>
+  {% endif %}
+</div>
+
+{% if coupons %}
+<div class="section">
+  <div class="section-head"><h2 style="font-size:1.1rem">내 쿠폰</h2><a class="small" href="{{ url_for('public.coupons_page', slug=store.slug) }}">전체</a></div>
+  {% for c in coupons if c.status == 'issued' %}
+  <div class="coupon-card mb1">
+    <div class="row between"><strong>{{ c.coupon_name }}</strong><span class="badge brand">사용가능</span></div>
+    <div class="small muted">{{ '{:,}'.format(c.discount_value) }}{{ '원' if c.discount_type == 'amount' else '%' }} 할인
+      {% if c.min_amount %} · {{ '{:,}'.format(c.min_amount) }}원 이상{% endif %}</div>
+    <div class="small muted">코드 {{ c.code }}</div>
+  </div>
+  {% else %}
+  <div class="small muted">사용 가능한 쿠폰이 없습니다.</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="section">
+  <div class="section-head"><h2 style="font-size:1.1rem">포인트 이력</h2></div>
+  <div class="card tight">
+    {% for t in point_history %}
+    <div class="row between small" style="padding:.45rem 0;border-bottom:1px solid var(--line)">
+      <div><strong style="color:{{ 'var(--ok)' if t.delta > 0 else 'var(--danger)' }}">{{ '{:+,}'.format(t.delta) }}P</strong>
+        <span class="muted"> {{ t.reason or t.kind }}</span></div>
+      <span class="muted">{{ t.created_at | dt('%m-%d') }} · {{ t.balance_after }}P</span>
+    </div>
+    {% else %}
+    <div class="small muted">이력이 없습니다.</div>
+    {% endfor %}
+  </div>
+</div>
+
+{% if store.order_enabled %}
+<a class="btn primary big block mt2" href="{{ url_for('public.order_form', slug=store.slug) }}">주문하러 가기</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base_site.html" %}
+{% block title %}모아온 단골매장 · 사장님의 단골을 지켜주는 앱{% endblock %}
+{% block main %}
+<section class="hero">
+  <div class="inner">
+    <div>
+      <span class="badge brand">소상공인 월 구독 서비스</span>
+      <h1 class="mt2">단골을 기억하고,<br><em>다시 오게</em> 만드는<br>가게 관리</h1>
+      <p class="lead">고객·포인트·쿠폰·문자·주문·픽업예약을 한 곳에서. 큰 글씨와 큰 버튼으로 사장님도 쉽게 쓰고, 매장마다 데이터는 완전히 분리됩니다.</p>
+      <div class="cta">
+        <a class="btn primary big" href="{{ url_for('auth.signup') }}">무료로 매장 등록</a>
+        <a class="btn big" href="{{ url_for('auth.login') }}">사장님 로그인</a>
+      </div>
+      <p class="small muted mt2">14일 체험 · 카드 등록 없이 시작 · 운영자 승인 후 이용</p>
+    </div>
+    <div class="hero-card-demo" aria-hidden="true">
+      <div class="phone-mock">
+        <div class="bar"><strong>정담한우 정육점</strong><br><small>오늘 도축한 한우만 올립니다</small></div>
+        <div class="body">
+          <div class="card tight"><div class="mock-line w40"></div><div class="mock-line w80 mt1"></div><div class="mock-line w60 mt1"></div></div>
+          <div class="row"><div class="card tight grow"><div class="mock-line w60"></div><div class="mock-line w40 mt1"></div></div>
+          <div class="card tight grow"><div class="mock-line w60"></div><div class="mock-line w40 mt1"></div></div></div>
+          <div class="card tight" style="background:#eff6ff"><div class="mock-line w60"></div><div class="mock-line w80 mt1"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="site-section" id="features">
+  <h2>가게 운영에 필요한 것을 한 번에</h2>
+  <p class="muted">고객 관리부터 주문·예약, 통화 후 안내까지. 필요한 기능만 권한으로 나눠 쓸 수 있습니다.</p>
+  <div class="feature-grid mt3">
+    <div class="feature"><div class="ico">👥</div><h3>고객·수신동의 관리</h3><p>이름·전화·메모·태그·방문·구매이력. QR 가입, 엑셀, 연락처 선택 가져오기. 중복번호 검사.</p></div>
+    <div class="feature"><div class="ico">💬</div><h3>문자 발송</h3><p>휴대전화 요금제 이용 또는 기업용 문자 API. 수신거부·야간 광고 차단·중복 발송 방지·발송 전 확인.</p></div>
+    <div class="feature"><div class="ico">📞</div><h3>통화 후 안내</h3><p>통화가 끝나면 매장 안내 문자를 준비합니다. 가족·직원·거래처 제외, 하루 한도, 중복 이벤트 방지.</p></div>
+    <div class="feature"><div class="ico">🎁</div><h3>포인트·쿠폰</h3><p>적립률·만료·이력, 가입·생일·미방문 쿠폰. 취소·환불 시 포인트 회수·복원.</p></div>
+    <div class="feature"><div class="ico">🛍️</div><h3>주문·픽업예약</h3><p>상품·옵션·재고·판매기간, 픽업 시간대 한도. 접수부터 수령까지 상태 관리.</p></div>
+    <div class="feature"><div class="ico">🤖</div><h3>AI 홍보자료</h3><p>상품 사진과 사실만으로 짧은 문자·긴 홍보문구·이미지 문구 초안. 사장님 승인 후 발송.</p></div>
+    <div class="feature"><div class="ico">🏪</div><h3>매장별 완전 분리</h3><p>서버에서 매장 ID로 격리하고 권한을 검증합니다. 다른 매장 고객은 절대 보이지 않습니다.</p></div>
+    <div class="feature"><div class="ico">🔐</div><h3>권한·감사 로그</h3><p>대표·매장관리자·직원 권한 구분. 고객 조회·문자·포인트·환불 권한. 주요 작업 담당자·시간 기록.</p></div>
+    <div class="feature"><div class="ico">📈</div><h3>성과 분석</h3><p>확인 가능한 값(방문·주문·쿠폰·추적 링크)만 집계. 전체 매출로 단정하지 않습니다.</p></div>
+  </div>
+</section>
+
+{% if stores %}
+<section class="site-section" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <h2>지금 모아온을 쓰는 매장</h2>
+  <p class="muted">데모 매장입니다. 고객 화면을 직접 확인해 보세요.</p>
+  <div class="grid three mt2">
+    {% for s in stores %}
+    <a class="store-card" href="{{ url_for('public.store_home', slug=s.slug) }}">
+      <div class="row">
+        <div class="list-item" style="padding:0;border:0;flex:1">
+          <div class="avatar" style="background:{{ s.brand_color }}22;color:{{ s.brand_color }}">{{ s.name[0] }}</div>
+          <div class="body"><strong>{{ s.name }}</strong><small>{{ s.category or '' }} · {{ s.tagline or '' }}</small></div>
+        </div>
+        <span class="badge brand">열기</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="site-section" id="pricing">
+  <h2>매장에 맞는 요금제</h2>
+  <p class="muted">월 구독형. 문자 충전금은 구독료와 별도로 관리합니다. (아래 금액은 데모 요금제입니다)</p>
+  <div class="grid three mt2">
+    {% for p in plans %}
+    <div class="card">
+      <div class="row between"><strong>{{ p.name }}</strong>{% if p.code == 'basic' %}<span class="badge brand">추천</span>{% endif %}</div>
+      <div style="font-size:1.8rem;font-weight:900;margin:.4rem 0">{{ '{:,}'.format(p.monthly_fee) }}원<span class="small muted" style="font-weight:500">/월</span></div>
+      <ul class="small muted" style="padding-left:1.1rem;margin:.4rem 0 1rem">
+        {% for f in (p.features | json_load([])) %}<li>{{ f }}</li>{% endfor %}
+        <li>고객 {{ '{:,}'.format(p.max_customers) if p.max_customers else '무제한' }}명</li>
+        <li>AI 홍보 {{ p.ai_limit }}회/월</li>
+      </ul>
+      <a class="btn block {{ 'primary' if p.code == 'basic' else '' }}" href="{{ url_for('auth.signup') }}">이 요금제로 시작</a>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="note mt3">모든 요금제는 14일 체험 후 운영자 확인을 거쳐 시작됩니다. 실제 결제·문자 발송은 계약 전 테스트 모드로만 동작합니다.</div>
+</section>
+
+<section class="site-section center">
+  <h2>사장님의 단골을, 모아온이 기억합니다</h2>
+  <p class="muted">가입은 휴대전화 인증과 사업자등록번호 확인으로 진행됩니다.</p>
+  <a class="btn primary big mt2" href="{{ url_for('auth.signup') }}">매장 등록 시작</a>
+</section>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block main %}
+<div class="app-title">
+  <div>
+    <h2>{{ customer.name }}</h2>
+    <div class="sub">{{ customer.phone | phone }} · {{ customer.source }}</div>
+  </div>
+  <div class="btn-group">
+    {% if can('customers.edit') %}<a class="btn small" href="{{ url_for('app_store.customer_edit', customer_id=customer.id) }}">수정</a>{% endif %}
+    {% if can('customers.delete') %}
+    <form method="post" action="{{ url_for('app_store.customer_delete', customer_id=customer.id) }}"
+          data-confirm="이 고객을 삭제할까요? 기록은 감사 로그에 보관됩니다.">
+      {{ csrf() }}<button class="btn small danger" type="submit">삭제</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row wrap mb2">
+  {% for b in badges %}<span class="badge {{ 'brand' if b.key in ('new','loyal') else 'warn' if b.key == 'inactive' else 'ok' }}">{{ b.label }}</span>{% endfor %}
+  <span class="badge {{ 'ok' if customer.marketing_consent else 'muted' }}">수신{{ '동의' if customer.marketing_consent else '거부' }}</span>
+</div>
+
+<div class="card">
+  <div class="row between">
+    <div><div class="small muted">보유 포인트</div><div style="font-size:1.9rem;font-weight:900">{{ '{:,}'.format(customer.point_balance) }}P</div></div>
+    <div class="right small muted">누적 {{ customer.total_spend | won }}<br>방문 {{ customer.visit_count }}회 · {{ customer.last_visit_at | relative }}</div>
+  </div>
+  {% if expiring and expiring.points %}
+  <div class="note warn small mt1">30일 안에 만료되는 포인트 {{ '{:,}'.format(expiring.points) }}P ({{ expiring.next_at | date }})</div>
+  {% endif %}
+  {% if can('points.adjust') %}
+  <form method="post" action="{{ url_for('app_store.customer_points', customer_id=customer.id) }}" class="mt2">
+    {{ csrf() }}
+    <div class="row" style="gap:.5rem">
+      <input name="delta" type="number" placeholder="예: 1000 / -500" style="flex:1" required>
+      <input name="reason" placeholder="사유" style="flex:1.4">
+    </div>
+    <button class="btn block mt1" type="submit">포인트 조정</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card mt2">
+  <div class="row between">
+    <h3 style="margin:0;font-size:1.05rem">수신동의</h3>
+    <span class="small muted">{{ customer.consent_at | dt if customer.consent_at else '동의 기록 없음' }}</span>
+  </div>
+  <div class="small muted">경로: {{ customer.consent_path or '-' }}</div>
+  {% if can('customers.edit') %}
+  <form method="post" action="{{ url_for('app_store.customer_consent', customer_id=customer.id) }}" class="mt1">
+    {{ csrf() }}
+    {% if customer.marketing_consent %}
+    <input type="hidden" name="agreed" value="0">
+    <button class="btn small danger" type="submit">수신동의 철회</button>
+    {% else %}
+    <input type="hidden" name="agreed" value="1">
+    <button class="btn small" type="submit">수신동의 받음</button>
+    {% endif %}
+  </form>
+  {% endif %}
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">고객 정보</h3>
+  <div class="grid two">
+    <div><div class="small muted">관심 상품</div><div>{{ interest_name or '-' }}</div></div>
+    <div><div class="small muted">생일</div><div>{{ customer.birth_md or '-' }}</div></div>
+    <div><div class="small muted">첫 방문</div><div>{{ customer.first_visit_at | date }}</div></div>
+    <div><div class="small muted">등록</div><div>{{ customer.created_at | dt }}</div></div>
+  </div>
+  <div class="mt1"><div class="small muted">태그</div>
+    {% for t in customer.tags | json_load([]) %}<span class="tag">{{ t }}</span>{% else %}<span class="muted small">없음</span>{% endfor %}
+  </div>
+  {% if customer.memo %}<div class="mt1"><div class="small muted">메모</div><div style="white-space:pre-wrap">{{ customer.memo }}</div></div>{% endif %}
+</div>
+
+<div class="card mt2">
+  <div class="row between mb1"><h3 style="margin:0;font-size:1.05rem">구매·방문 이력</h3><span class="small muted">{{ purchases|length }}건</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>날짜</th><th>상품</th><th class="num">금액</th><th>상태</th><th></th></tr></thead>
+      <tbody>
+        {% for p in purchases %}
+        <tr>
+          <td>{{ p.visited_at | date }}</td>
+          <td>{{ p.product_name }}</td>
+          <td class="num">{{ p.amount | won }}</td>
+          <td>{% if p.status == 'refunded' %}<span class="badge danger">환불</span>{% else %}<span class="badge ok">완료</span>{% endif %}</td>
+          <td class="right">
+            {% if p.status == 'completed' and can('refunds.issue') %}
+            <form method="post" action="{{ url_for('app_store.purchase_refund', purchase_id=p.id) }}"
+                  data-confirm="이 구매를 환불 처리할까요? 적립 포인트가 회수됩니다.">
+              {{ csrf() }}<input type="hidden" name="reason" value="고객 요청">
+              <button class="btn small danger" type="submit">환불</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted center">구매 기록이 없습니다.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if can('customers.edit') %}
+  <form method="post" action="{{ url_for('app_store.customer_purchase', customer_id=customer.id) }}" class="mt2">
+    {{ csrf() }}
+    <div class="small" style="font-weight:800;margin-bottom:.4rem">방문·구매 기록 추가</div>
+    <div class="form-grid">
+      <div class="field"><label class="small">상품</label>
+        <select name="product_id"><option value="">매장 이용(상품 없음)</option>
+          {% for p in products %}<option value="{{ p.id }}">{{ p.name }} ({{ p.price | won }})</option>{% endfor %}
+        </select></div>
+      <div class="field"><label class="small">금액 (비우면 상품가)</label><input name="amount" inputmode="numeric" placeholder="0"></div>
+      <div class="field"><label class="small">수량</label><input name="quantity" type="number" value="1" min="1"></div>
+      <div class="field"><label class="small">방문일</label><input name="visited_on" type="date"></div>
+    </div>
+    <button class="btn primary block" type="submit">기록하기</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card mt2">
+  <div class="row between mb1"><h3 style="margin:0;font-size:1.05rem">쿠폰</h3>
+    {% if can('coupons.manage') and coupon_list %}
+    <form method="post" action="{{ url_for('app_store.customer_coupon_issue', customer_id=customer.id) }}" class="row" style="gap:.3rem">
+      {{ csrf() }}
+      <select name="coupon_id" style="min-height:34px;font-size:.85rem">
+        {% for c in coupon_list %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+      </select>
+      <button class="btn small" type="submit">발급</button>
+    </form>
+    {% endif %}
+  </div>
+  {% for c in coupons %}
+  <div class="row between" style="padding:.5rem 0;border-bottom:1px solid var(--line)">
+    <div><strong class="small">{{ c.coupon_name }}</strong>
+      <div class="small muted">{{ c.code }} · {{ '금액' if c.discount_type == 'amount' else '할인율' }} {{ c.discount_value }}{{ '원' if c.discount_type == 'amount' else '%' }}</div></div>
+    <span class="badge {{ 'ok' if c.status == 'issued' else 'muted' }}">{{ {'issued':'사용가능','used':'사용완료','expired':'만료','canceled':'취소'}[c.status] }}</span>
+  </div>
+  {% else %}
+  <div class="small muted">발급된 쿠폰이 없습니다.</div>
+  {% endfor %}
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">포인트 이력</h3>
+  {% for t in points %}
+  <div class="row between small" style="padding:.45rem 0;border-bottom:1px solid var(--line)">
+    <div><strong style="color:{{ 'var(--ok)' if t.delta > 0 else 'var(--danger)' }}">{{ '{:+,}'.format(t.delta) }}P</strong>
+      <span class="muted"> · {{ t.reason or t.kind }}</span></div>
+    <div class="muted">{{ t.created_at | dt('%m-%d %H:%M') }} · {{ t.balance_after }}P</div>
+  </div>
+  {% else %}<div class="small muted">이력이 없습니다.</div>{% endfor %}
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">수신동의 이력</h3>
+  {% for c in consents %}
+  <div class="row between small" style="padding:.45rem 0;border-bottom:1px solid var(--line)">
+    <div>{{ '동의' if c.agreed else '철회' }} · {{ c.kind }} <span class="muted">({{ c.path }})</span></div>
+    <div class="muted">{{ c.created_at | dt }} {{ c.user_name or '' }}</div>
+  </div>
+  {% else %}<div class="small muted">이력이 없습니다.</div>{% endfor %}
+</div>
+{% endblock %}

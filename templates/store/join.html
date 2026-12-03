@@ -1,0 +1,32 @@
+{% extends "base_public.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ store.name }} 가입{% endblock %}
+{% block main %}
+<h2>{{ store.name }} 단골 가입</h2>
+<p class="muted small">이름과 휴대전화 번호만 있으면 됩니다. 가입 즉시 포인트·쿠폰 혜택을 받을 수 있어요.</p>
+
+<form method="post" class="card mt2">
+  {{ csrf() }}
+  <input type="hidden" name="t" value="{{ token }}">
+  <div class="field"><label>이름</label><input name="name" maxlength="20" required autocomplete="name"></div>
+  <div class="field"><label>휴대전화 번호</label><input name="phone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required autocomplete="tel"></div>
+  <div class="form-grid">
+    <div class="field"><label>생일 (선택)</label><input name="birth_md" placeholder="MM-DD"></div>
+    <div class="field"><label>관심 상품 (선택)</label>
+      <select name="interest_product_id"><option value="">선택 안 함</option>
+        {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+      </select></div>
+  </div>
+  <label class="check">
+    <input type="checkbox" name="privacy" value="1" required>
+    <span><strong>(필수) 개인정보 수집·이용 동의</strong><br><small class="muted">이름·휴대전화 번호를 매장 고객 관리, 포인트·쿠폰 제공 목적으로 이용합니다. {{ store.name }}에만 보관됩니다.</small></span>
+  </label>
+  <label class="check">
+    <input type="checkbox" name="consent" value="1">
+    <span><strong>(선택) 마케팅 정보 수신 동의</strong><br><small class="muted">이벤트·할인 문자를 받습니다. 동의하지 않아도 가입할 수 있으며, 언제든 철회할 수 있습니다.</small></span>
+  </label>
+  <button class="btn primary big block mt2" type="submit">가입하고 혜택 받기</button>
+</form>
+
+<div class="note small mt2">매장은 고객님의 번호를 다른 매장과 공유하지 않습니다. 가입 후 포인트 화면에서 본인 확인을 할 수 있습니다.</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base_public.html" %}
+{% block title %}가입 완료{% endblock %}
+{% block main %}
+<div class="center mt2">
+  <div style="font-size:3rem">🎉</div>
+  <h2>가입되었습니다!</h2>
+  <p class="muted">{{ customer.name }}님, {{ store.name }}의 단골이 되셨어요.</p>
+</div>
+
+<div class="point-card mt2">
+  <div class="small" style="opacity:.75">보유 포인트</div>
+  <div class="balance">{{ '{:,}'.format(customer.point_balance) }}P</div>
+  <div class="small mt1">회원번호 <span class="code">{{ '%02d-%05d'|format(store.id, customer.id) }}</span></div>
+</div>
+
+{% if coupons %}
+<div class="section">
+  <div class="section-head"><h2 style="font-size:1.1rem">받은 쿠폰</h2><a class="small" href="{{ url_for('public.coupons_page', slug=store.slug) }}">전체</a></div>
+  {% for c in coupons if c.status == 'issued' %}
+  <div class="coupon-card mb1">
+    <strong>{{ c.coupon_name }}</strong>
+    <div class="small muted">{{ '{:,}'.format(c.discount_value) }}{{ '원' if c.discount_type == 'amount' else '%' }} 할인 · {{ c.code }}</div>
+  </div>
+  {% else %}
+  <div class="small muted">사용 가능한 쿠폰이 없습니다.</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="row mt2" style="gap:.5rem">
+  {% if store.order_enabled %}<a class="btn primary big grow" href="{{ url_for('public.order_form', slug=store.slug) }}">주문하기</a>{% endif %}
+  <a class="btn big grow" href="{{ url_for('public.points', slug=store.slug) }}">내 포인트</a>
+</div>
+
+<div class="note small mt2">홈 화면에 추가하면 다음부터 앱처럼 열 수 있습니다. (브라우저 메뉴 → 홈 화면에 추가)</div>
+{% endblock %}

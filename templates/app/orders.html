@@ -1,0 +1,42 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import status_badge, pagination with context %}
+{% block title %}주문{% endblock %}
+{% block main %}
+<div class="app-title"><div><h2>주문</h2><div class="sub">접수·준비·수령 상태</div></div>
+  <a class="btn small" href="{{ url_for('app_store.reservation_page') }}">예약</a></div>
+
+<div class="row wrap mb2" style="gap:.35rem">
+  {% for key, label in [('all','전체'),('received','접수'),('accepted','승인'),('ready','준비중'),('done','완료'),('canceled','취소')] %}
+  <a class="badge {{ 'brand' if status == key else 'line' }}"
+     href="{{ url_for('app_store.order_page', status=key, q=q) }}" style="padding:.42rem .7rem;font-size:.85rem">{{ label }} {{ counts.get(key, 0) }}</a>
+  {% endfor %}
+</div>
+
+<form method="get" class="searchbar mb2">
+  <input type="hidden" name="status" value="{{ status }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="주문번호·이름·전화번호">
+  <button class="btn" type="submit">검색</button>
+</form>
+
+{% if orders %}
+<div class="stack">
+  {% for o in orders %}
+  <a class="card tight" href="{{ url_for('app_store.order_detail', order_id=o.id) }}" style="color:inherit">
+    <div class="row between">
+      <div><strong>{{ o.order_no }}</strong> <span class="small muted">{{ o.created_at | dt('%m-%d %H:%M') }}</span>
+        <div class="small">{{ o.customer_name }} · {{ o.customer_phone | phone }}</div>
+        <div class="small muted">{{ o.pickup_date or '' }} {{ o.pickup_slot or '' }}</div>
+      </div>
+      <div class="right">
+        <div style="font-weight:800">{{ o.total_amount | won }}</div>
+        <div class="mt1">{{ status_badge(o.status) }} {{ status_badge(o.payment_status) }}</div>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{{ pagination(page, pages, total) }}
+{% else %}
+<div class="empty card">주문이 없습니다.</div>
+{% endif %}
+{% endblock %}

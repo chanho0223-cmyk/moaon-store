@@ -1,0 +1,43 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf, status_badge with context %}
+{% block title %}예약{% endblock %}
+{% block main %}
+<div class="app-title"><div><h2>예약</h2><div class="sub">방문 예약 요청</div></div>
+  <a class="btn small" href="{{ url_for('app_store.order_page') }}">주문</a></div>
+<div class="row wrap mb2" style="gap:.35rem">
+  {% for key, label in [('all','전체'),('requested','요청'),('confirmed','확정'),('done','완료'),('canceled','취소')] %}
+  <a class="badge {{ 'brand' if status == key else 'line' }}" href="{{ url_for('app_store.reservation_page', status=key) }}"
+     style="padding:.42rem .7rem;font-size:.85rem">{{ label }}</a>
+  {% endfor %}
+</div>
+{% if reservations %}
+<div class="stack">
+  {% for r in reservations %}
+  <div class="card tight">
+    <div class="row between">
+      <div><strong>{{ r.name or '고객' }}</strong> <span class="small muted">{{ r.phone | phone }}</span>
+        <div class="small">{{ r.reserved_at | dt('%m-%d %H:%M') }} · {{ r.party_size }}명</div>
+        {% if r.note %}<div class="small muted">{{ r.note }}</div>{% endif %}
+      </div>
+      {{ status_badge(r.status) }}
+    </div>
+    {% if r.status in ('requested','confirmed') %}
+    <div class="btn-group mt1">
+      {% if r.status == 'requested' %}
+      <form method="post" action="{{ url_for('app_store.reservation_status', reservation_id=r.id) }}">{{ csrf() }}
+        <input type="hidden" name="status" value="confirmed"><button class="btn small primary" type="submit">확정</button></form>
+      {% else %}
+      <form method="post" action="{{ url_for('app_store.reservation_status', reservation_id=r.id) }}">{{ csrf() }}
+        <input type="hidden" name="status" value="done"><button class="btn small" type="submit">방문 완료</button></form>
+      {% endif %}
+      <form method="post" action="{{ url_for('app_store.reservation_status', reservation_id=r.id) }}">{{ csrf() }}
+        <input type="hidden" name="status" value="canceled"><button class="btn small danger" type="submit">취소</button></form>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty card">예약이 없습니다.</div>
+{% endif %}
+{% endblock %}

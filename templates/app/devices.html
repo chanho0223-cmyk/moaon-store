@@ -1,0 +1,56 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}기기 연결{% endblock %}
+{% block main %}
+<div class="app-title"><div><h2>기기 연결</h2><div class="sub">갤럭시 사장님 앱과 연결</div></div></div>
+
+{% if new_token %}
+<div class="note warn">
+  <strong>기기 토큰이 발급되었습니다. 지금만 보입니다.</strong>
+  <div class="row mt1"><input value="{{ new_token }}" readonly onclick="this.select()" style="font-family:monospace">
+    <button class="btn small" type="button" data-copy="{{ new_token }}">복사</button></div>
+  <div class="small mt1">안드로이드 앱 설치 후 <strong>설정 → 기기 연결</strong>에 붙여 넣으세요. 이 토큰은 다시 볼 수 없습니다.</div>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3 style="font-size:1.05rem">새 기기 연결</h3>
+  <p class="small muted">사장님 휴대전화(갤럭시)에 앱을 설치하고 연결합니다. 기기 토큰으로 통화 종료 이벤트를 받습니다.</p>
+  <form method="post">
+    {{ csrf() }}
+    <div class="field"><label>기기 이름</label><input name="name" value="사장님 휴대전화" required></div>
+    <div class="field"><label>기기 모델 (선택)</label><input name="model" placeholder="SM-S921N"></div>
+    <button class="btn primary block" type="submit">기기 토큰 발급</button>
+  </form>
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">연결된 기기</h3>
+  {% for d in devices %}
+  <div class="row between" style="padding:.6rem 0;border-bottom:1px solid var(--line)">
+    <div><strong class="small">{{ d.name }}</strong>
+      <div class="small muted">{{ d.model or '모델 미입력' }} · 최근 연결 {{ d.last_seen_at | dt('%m-%d %H:%M') }}
+        {% if d.revoked_at %} · 해제됨{% endif %}</div></div>
+    {% if not d.revoked_at %}
+    <form method="post" action="{{ url_for('app_store.device_revoke', device_id=d.id) }}" data-confirm="이 기기 연결을 해제할까요?">
+      {{ csrf() }}<button class="btn small danger" type="submit">해제</button>
+    </form>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="small muted">연결된 기기가 없습니다.</div>
+  {% endfor %}
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">갤럭시 앱 설치</h3>
+  <ol class="small muted" style="padding-left:1.1rem">
+    <li>Android Studio에서 <code>android-app/</code> 폴더를 엽니다.</li>
+    <li><code>app/build.gradle.kts</code>의 <code>MOAON_BASE_URL</code>을 이 서버 주소로 바꿉니다.</li>
+    <li>APK를 빌드해 갤럭시에 설치합니다. (README 참고)</li>
+    <li>앱 실행 → 매장 서버 주소 → 사장님 로그인 → 위 기기 토큰 입력.</li>
+    <li>통화 권한·알림 권한을 허용하면 통화 후 안내가 동작합니다.</li>
+  </ol>
+  <div class="note small mt1">통화 감지는 갤럭시 실기기에서만 확인할 수 있습니다. 앱은 통화 내용을 녹음·저장하지 않습니다.</div>
+</div>
+{% endblock %}

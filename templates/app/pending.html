@@ -1,0 +1,21 @@
+{% extends "base_app.html" %}
+{% block title %}승인 대기{% endblock %}
+{% block main %}
+<div class="card center">
+  <div style="font-size:3rem">🕒</div>
+  <h2>매장 승인을 기다리고 있습니다</h2>
+  <p class="muted">운영자가 사업자 정보와 매장 정보를 확인한 뒤 이용을 시작할 수 있습니다.<br>
+    보통 영업일 기준 1일 이내에 처리됩니다.</p>
+  <div class="note mt2 left" style="text-align:left">
+    <strong>{{ store.name }}</strong><br>
+    전용 주소: /s/{{ store.slug }}<br>
+    사업자등록번호: {{ store.business_no | bizno }}<br>
+    신청일: {{ store.created_at | dt }}
+  </div>
+  <div class="mt2 small muted">문의: 모아온 고객센터 · 데모에서는 운영자 화면에서 바로 승인할 수 있습니다.</div>
+  <form method="post" action="{{ url_for('auth.logout') }}" class="mt2">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn block" type="submit">로그아웃</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import status_badge with context %}
+{% block title %}문자 발송 이력{% endblock %}
+{% block main %}
+<div class="app-title"><h2>문자 발송 이력</h2><a class="small" href="{{ url_for('app_store.sms') }}">문자 보내기</a></div>
+
+<div class="card">
+  <h3 style="font-size:1.05rem">발송 묶음</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>일시</th><th>제목·내용</th><th>방식</th><th class="num">대상</th><th class="num">성공</th><th>상태</th></tr></thead>
+      <tbody>
+        {% for c in campaigns %}
+        <tr>
+          <td class="small">{{ c.created_at | dt('%m-%d %H:%M') }}</td>
+          <td class="small">{{ c.title or c.kind }}<div class="muted">{{ c.body[:40] }}{{ '…' if c.body|length > 40 }}</div></td>
+          <td class="small">{{ '요금제' if c.mode == 'phone_plan' else 'API' }}</td>
+          <td class="num">{{ c.recipient_count }}</td>
+          <td class="num">{{ c.sent_count }}</td>
+          <td>{{ status_badge(c.status) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="center muted">발송 이력이 없습니다.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">개별 문자</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>일시</th><th>받는 사람</th><th>내용</th><th>상태</th></tr></thead>
+      <tbody>
+        {% for m in messages %}
+        <tr>
+          <td class="small">{{ m.created_at | dt('%m-%d %H:%M') }}</td>
+          <td class="small">{{ m.customer_name or '-' }}<div class="muted">{{ m.to_phone | phone }}</div></td>
+          <td class="small">{{ m.body[:34] }}{{ '…' if m.body|length > 34 }}</td>
+          <td>{{ status_badge(m.status) }}{% if m.status == 'prepared' %}<div class="small muted">발송 미확인</div>{% endif %}
+            {% if m.error %}<div class="small" style="color:var(--danger)">{{ m.error }}</div>{% endif %}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="center muted">내역이 없습니다.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="help mt1">'작성창 준비'는 문자 앱을 열어 둔 상태이며 발송 성공이 아닙니다. '테스트발송'은 실제 문자가 나가지 않았습니다.</div>
+</div>
+{% endblock %}

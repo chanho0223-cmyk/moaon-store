@@ -1,0 +1,28 @@
+{% extends "base_public.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}포인트 조회{% endblock %}
+{% block main %}
+<h2>포인트·쿠폰 조회</h2>
+{% if step == 'phone' %}
+<p class="muted small">가입한 휴대전화 번호로 인증하면 포인트와 쿠폰을 볼 수 있습니다.</p>
+<form method="post" class="card mt2">
+  {{ csrf() }}
+  <div class="field"><label>휴대전화 번호</label>
+    <input name="phone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required autofocus></div>
+  <button class="btn primary big block" type="submit">인증번호 받기</button>
+</form>
+<div class="note small mt2">아직 가입하지 않았다면 매장 QR로 가입해 주세요.</div>
+{% else %}
+<div class="card mt2">
+  <p class="small"><strong>{{ phone | phone }}</strong>로 인증번호를 보냈습니다.</p>
+  {% if dev_code %}<div class="note warn small">개발·데모 모드 인증번호: <strong class="mono">{{ dev_code }}</strong></div>{% endif %}
+  <form method="post" action="{{ url_for('public.points_verify', slug=store.slug) }}">
+    {{ csrf() }}
+    <div class="field"><label>인증번호 6자리</label>
+      <input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}"
+             style="font-size:1.5rem;letter-spacing:.4em;text-align:center" required autofocus></div>
+    <button class="btn primary big block" type="submit">확인</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

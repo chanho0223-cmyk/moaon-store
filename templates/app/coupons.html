@@ -1,0 +1,62 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf, status_badge with context %}
+{% block title %}쿠폰{% endblock %}
+{% block main %}
+<div class="app-title"><div><h2>쿠폰</h2><div class="sub">가입·생일·미방문 자동 발급</div></div></div>
+
+{% for c in coupons %}
+<div class="card mb2">
+  <div class="row between">
+    <div>
+      <strong>{{ c.name }}</strong> {% if not c.is_active %}<span class="badge muted">종료</span>{% endif %}
+      <div class="small muted">
+        {{ '{:,}'.format(c.discount_value) }}{{ '원' if c.discount_type == 'amount' else '%' }} 할인
+        {% if c.min_amount %} · {{ '{:,}'.format(c.min_amount) }}원 이상{% endif %}
+        {% if c.valid_until %} · {{ c.valid_until }}까지{% endif %}
+      </div>
+    </div>
+    <div class="right small">발급 {{ c.issued }} · 사용 {{ c.used }}</div>
+  </div>
+  <div class="small muted mt1">자동 발급: {{ {'none':'없음','signup':'가입 시','birthday':'생일','inactive':'미방문'}[c.auto_issue] }}
+    {% if c.auto_issue == 'inactive' %} ({{ c.inactive_days }}일 이상 미방문){% endif %}</div>
+  <div class="row wrap mt2" style="gap:.35rem">
+    <a class="btn small" href="{{ url_for('app_store.coupon_detail', coupon_id=c.id) }}">발급 내역</a>
+    <form method="post" action="{{ url_for('app_store.coupon_toggle', coupon_id=c.id) }}">{{ csrf() }}
+      <button class="btn small" type="submit">{{ '사용 종료' if c.is_active else '다시 사용' }}</button></form>
+    <form method="post" action="{{ url_for('app_store.coupon_bulk_issue', coupon_id=c.id) }}" class="row" style="gap:.3rem">
+      {{ csrf() }}
+      <select name="segment" style="min-height:34px;font-size:.82rem;width:auto">
+        <option value="consent">수신동의 고객</option><option value="loyal">단골</option>
+        <option value="inactive">미방문</option><option value="new">신규</option><option value="all">전체</option>
+      </select>
+      <button class="btn small" type="submit" data-confirm="이 고객들에게 쿠폰을 발급할까요?">일괄 발급</button>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="empty card mb2">쿠폰이 없습니다. 아래에서 첫 쿠폰을 만들어 보세요.</div>
+{% endfor %}
+
+<div class="card">
+  <h3 style="font-size:1.05rem">쿠폰 만들기</h3>
+  <form method="post">
+    {{ csrf() }}
+    <div class="field"><label>쿠폰 이름</label><input name="name" placeholder="재방문 3,000원 할인" required></div>
+    <div class="form-grid">
+      <div class="field"><label>할인 유형</label><select name="discount_type">
+        <option value="amount">금액 할인</option><option value="percent">% 할인</option></select></div>
+      <div class="field"><label>할인 값</label><input name="discount_value" inputmode="numeric" placeholder="3000 또는 10" required></div>
+      <div class="field"><label>최소 주문 금액</label><input name="min_amount" inputmode="numeric" value="0"></div>
+      <div class="field"><label>발급 한도 (0=무제한)</label><input name="issue_limit" type="number" value="0"></div>
+      <div class="field"><label>사용 시작일</label><input name="valid_from" type="date"></div>
+      <div class="field"><label>사용 종료일</label><input name="valid_until" type="date"></div>
+      <div class="field"><label>자동 발급</label><select name="auto_issue">
+        <option value="none">없음</option><option value="signup">가입 시</option>
+        <option value="birthday">생일</option><option value="inactive">미방문 시</option></select></div>
+      <div class="field"><label>미방문 기준 (일)</label><input name="inactive_days" type="number" value="60"></div>
+      <div class="field full"><label>설명</label><input name="description" placeholder="쿠폰 사용 조건"></div>
+    </div>
+    <button class="btn primary block" type="submit">쿠폰 만들기</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{# 공통 매크로 #}
+{% macro csrf() -%}
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro flashes() -%}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flashes">
+    {% for category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+{%- endmacro %}
+
+{% macro pagination(page, pages, total) -%}
+{% if pages > 1 %}
+<nav class="row between mt2" aria-label="페이지">
+  <div class="small muted">전체 {{ total }}건 · {{ page }}/{{ pages }}쪽</div>
+  <div class="btn-group">
+    {% if page > 1 %}<a class="btn small" href="{{ page_url(page-1) }}">이전</a>{% endif %}
+    {% if page < pages %}<a class="btn small" href="{{ page_url(page+1) }}">다음</a>{% endif %}
+  </div>
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+{% set labels = {'pending': '승인대기', 'active': '이용중', 'suspended': '정지', 'terminated': '해지',
+                 'trial': '체험중', 'past_due': '미납', 'canceled': '해지',
+                 'received': '접수', 'accepted': '승인', 'ready': '준비중', 'done': '완료',
+                 'unpaid': '미결제', 'paid': '결제완료', 'refunded': '환불',
+                 'issued': '사용가능', 'used': '사용완료', 'expired': '만료',
+                 'requested': '요청', 'confirmed': '확정',
+                 'scheduled': '예약', 'sent': '발송', 'failed': '실패', 'simulated': '테스트발송',
+                 'prepared': '작성창 준비', 'composer_opened': '작성창 열림', 'blocked': '차단',
+                 'skipped': '제외', 'draft': '초안', 'approved': '승인됨', 'discarded': '폐기'} %}
+{% set tones = {'active': 'ok', 'done': 'ok', 'paid': 'ok', 'used': 'muted', 'sent': 'ok',
+                'pending': 'warn', 'suspended': 'danger', 'terminated': 'danger', 'failed': 'danger',
+                'past_due': 'danger', 'blocked': 'danger', 'canceled': 'muted', 'expired': 'muted',
+                'prepared': 'warn', 'composer_opened': 'warn', 'simulated': 'brand'} %}
+<span class="badge line {{ tones.get(status, '') }}">{{ labels.get(status, status) }}</span>
+{%- endmacro %}

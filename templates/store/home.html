@@ -1,0 +1,83 @@
+{% extends "base_public.html" %}
+{% block title %}{{ store.name }}{% endblock %}
+{% block main %}
+<div class="hero-card">
+  <div class="row between">
+    <div>
+      <span class="badge" style="background:rgba(255,255,255,.2);color:#fff">{{ open_state.label }}</span>
+      <h2 class="mt1">{{ store.name }}</h2>
+      <div style="opacity:.9">{{ store.tagline or store.category or '' }}</div>
+    </div>
+    <div style="font-size:2.2rem">{% if store.category == '정육점' %}🥩{% elif store.category == '반찬가게' %}🥘{% else %}🏪{% endif %}</div>
+  </div>
+  <div class="mt2 small" style="opacity:.92">
+    {% if store.address %}📍 {{ store.address }}<br>{% endif %}
+    {% if store.phone %}📞 <a style="color:#fff;text-decoration:underline" href="tel:{{ store.phone }}">{{ store.phone }}</a>{% endif %}
+  </div>
+</div>
+
+{% if customer %}
+<div class="card mt2">
+  <div class="row between">
+    <div><strong>{{ customer.name }}</strong>님, 다시 오셨네요</div>
+    <a class="btn small" href="{{ url_for('public.points', slug=store.slug) }}">포인트 {{ '{:,}'.format(customer.point_balance) }}P</a>
+  </div>
+  {% if coupon_count %}<div class="small muted mt1">사용 가능한 쿠폰 {{ coupon_count }}장</div>{% endif %}
+</div>
+{% else %}
+<div class="card mt2">
+  <div class="row between">
+    <div><strong>첫 방문이신가요?</strong><div class="small muted">QR로 가입하면 포인트·쿠폰을 받을 수 있어요.</div></div>
+    <a class="btn primary" href="{{ url_for('public.store_join', slug=store.slug, t=store.qr_token) }}">가입</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="row mt2" style="gap:.5rem">
+  {% if store.order_enabled %}
+  <a class="btn primary big grow" href="{{ url_for('public.order_form', slug=store.slug) }}">🛍️ 주문하기</a>
+  {% endif %}
+  {% if store.reservation_enabled %}
+  <a class="btn big grow" href="{{ url_for('public.reserve_form', slug=store.slug) }}">📅 예약</a>
+  {% endif %}
+</div>
+
+<div class="section">
+  <div class="section-head"><h2 style="font-size:1.15rem">메뉴·상품</h2><span class="small muted">{{ products|length }}개</span></div>
+  <div class="stack">
+    {% for p in products %}
+    <div class="product-card">
+      <div class="thumb">{% if p.image_path %}<img src="{{ url_for('static', filename=p.image_path) }}">{% else %}🍽️{% endif %}</div>
+      <div class="info">
+        <div class="name">{{ p.name }} {% if p.sold_out %}<span class="badge danger">품절</span>{% endif %}</div>
+        <div class="small muted">{{ p.description or '' }}</div>
+        <div class="price">{{ p.price | won }}</div>
+      </div>
+      {% if store.order_enabled and not p.sold_out %}
+      <a class="btn small" href="{{ url_for('public.order_form', slug=store.slug, product=p.id) }}">담기</a>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="empty">등록된 상품이 없습니다.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-head"><h2 style="font-size:1.15rem">영업시간</h2></div>
+  <div class="card tight">
+    {% for h in hours_summary(hours) %}
+    <div class="row between small" style="padding:.3rem 0;{{ 'font-weight:800' if h.today }}">
+      <span>{{ h.label }}{% if h.today %} <span class="badge brand">오늘</span>{% endif %}</span>
+      <span class="{{ 'muted' if h.closed }}">{{ h.text }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card mt2 center">
+  <div class="small muted">매장 QR로 가입</div>
+  <img src="{{ qr_svg }}" alt="가입 QR" style="width:150px;margin:.4rem auto">
+  <div class="small muted">{{ store.description or '' }}</div>
+</div>
+{% endblock %}

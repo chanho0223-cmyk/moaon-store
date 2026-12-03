@@ -1,0 +1,136 @@
+{% extends "base_admin.html" %}
+{% from "_macros.html" import csrf, status_badge with context %}
+{% block title %}{{ store.name }}{% endblock %}
+{% block heading %}매장 상세{% endblock %}
+{% block main %}
+<div class="row between mb2">
+  <div>
+    <h2 style="margin:0">{{ store.name }} {{ status_badge(store.status) }}</h2>
+    <div class="small muted">/s/{{ store.slug }} · {{ store.category or '' }} · 가입 {{ store.created_at | dt }}</div>
+  </div>
+  <div class="btn-group">
+    {% if store.status == 'pending' %}
+    <form method="post" action="{{ url_for('admin.store_approve', store_id=store.id) }}">{{ csrf() }}
+      <button class="btn primary" type="submit">승인</button></form>
+    {% endif %}
+    {% if store.status == 'active' %}
+    <a class="btn" href="{{ url_for('public.store_home', slug=store.slug) }}" target="_blank">고객 화면</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid four">
+  <div class="kpi"><div class="label">고객</div><div class="value">{{ counts.customers }}</div><div class="sub">수신동의 {{ counts.consented }}</div></div>
+  <div class="kpi"><div class="label">주문</div><div class="value">{{ counts.orders }}</div></div>
+  <div class="kpi"><div class="label">문자</div><div class="value">{{ counts.sms }}</div></div>
+  <div class="kpi"><div class="label">AI 홍보</div><div class="value">{{ counts.ai }}</div></div>
+</div>
+
+<div class="grid two mt3">
+  <div class="card">
+    <h3 style="font-size:1.05rem">사업자 정보</h3>
+    <div class="row between small"><span class="muted">사업자번호</span><span>{{ store.business_no | bizno }}</span></div>
+    <div class="row between small"><span class="muted">사업자 상호</span><span>{{ store.business_name or '-' }}</span></div>
+    <div class="row between small"><span class="muted">대표자</span><span>{{ store.owner_name or '-' }}</span></div>
+    <div class="row between small"><span class="muted">검증</span><span>{{ '체크섬 검증' if store.business_verified_at else '미검증' }}</span></div>
+    <div class="row between small"><span class="muted">주소</span><span>{{ store.address or '-' }}</span></div>
+    <div class="row between small"><span class="muted">전화</span><span>{{ store.phone | phone }}</span></div>
+    <div class="help mt1">사업자등록번호는 형식(체크섬) 검증만 수행했습니다. 실제 진위확인은 국세청 API 계약 후 가능합니다.</div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:1.05rem">구독·요금제</h3>
+    <div class="row between small"><span class="muted">요금제</span><strong>{{ store.plan_name }} ({{ store.monthly_fee | won }}/월)</strong></div>
+    <div class="row between small"><span class="muted">구독 상태</span>{{ status_badge(store.subscription_status) }}</div>
+    <div class="row between small"><span class="muted">체험 종료</span><span>{{ store.trial_ends_at | date }}</span></div>
+    <div class="row between small"><span class="muted">다음 청구</span><span>{{ store.next_billing_at | date }}</span></div>
+    <form method="post" action="{{ url_for('admin.store_plan', store_id=store.id) }}" class="mt2">
+      {{ csrf() }}
+      <div class="field"><label class="small">요금제 변경</label>
+        <select name="plan_code">{% for p in plans %}<option value="{{ p.code }}" {{ 'selected' if p.code == store.plan_code }}>{{ p.name }} · {{ p.monthly_fee | won }}</option>{% endfor %}</select></div>
+      <button class="btn block" type="submit">요금제 저장</button>
+    </form>
+    <form method="post" action="{{ url_for('admin.store_subscription', store_id=store.id) }}" class="mt1">
+      {{ csrf() }}
+      <div class="field"><label class="small">구독 상태</label>
+        <select name="subscription_status">
+          {% for s in ['trial','active','past_due','canceled'] %}<option value="{{ s }}" {{ 'selected' if s == store.subscription_status }}>{{ s }}</option>{% endfor %}
+        </select></div>
+      <button class="btn block" type="submit">구독 상태 저장</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid two mt3">
+  <div class="card">
+    <h3 style="font-size:1.05rem">계정</h3>
+    {% for o in owners %}
+    <div class="row between small" style="padding:.4rem 0;border-bottom:1px solid var(--line)">
+      <div><strong>{{ o.name }}</strong> <span class="muted">{{ role_labels[o.role] }}</span>
+        <div class="muted">{{ o.phone | phone }} · 최근 로그인 {{ o.last_login_at | dt }}</div></div>
+      <span class="badge {{ 'ok' if o.status == 'active' else 'danger' }}">{{ '사용' if o.status == 'active' else '중지' }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h3 style="font-size:1.05rem">사용량 / 한도</h3>
+    <div class="row between small"><span class="muted">고객</span><span>{{ usage.customers }} / {{ usage.max_customers or '무제한' }}</span></div>
+    <div class="row between small"><span class="muted">직원</span><span>{{ usage.staff }} / {{ usage.max_staff or '무제한' }}</span></div>
+    <div class="row between small"><span class="muted">AI</span><span>이번 달 {{ counts.ai }}회 / {{ store.ai_limit }}회</span></div>
+    <div class="row between small"><span class="muted">문자 방식</span><span>{{ '휴대전화 요금제' if store.sms_mode == 'phone_plan' else 'API(테스트)' }}</span></div>
+    <div class="row between small"><span class="muted">문자 잔액</span><span>{{ store.api_balance | won }} (테스트)</span></div>
+  </div>
+</div>
+
+<div class="card mt3">
+  <h3 style="font-size:1.05rem">운영 조치</h3>
+  <div class="btn-group">
+    {% if store.status == 'active' %}
+    <form method="post" action="{{ url_for('admin.store_suspend', store_id=store.id) }}"
+          data-confirm="이 매장을 정지할까요? 고객 화면과 주문이 중지됩니다.">
+      {{ csrf() }}
+      <input name="reason" placeholder="정지 사유" required style="min-height:38px">
+      <button class="btn danger" type="submit" style="margin-top:.4rem">정지</button>
+    </form>
+    {% endif %}
+    {% if store.status == 'suspended' %}
+    <form method="post" action="{{ url_for('admin.store_reactivate', store_id=store.id) }}">{{ csrf() }}
+      <button class="btn primary" type="submit">정지 해제</button></form>
+    {% endif %}
+    {% if store.status != 'terminated' %}
+    <form method="post" action="{{ url_for('admin.store_terminate', store_id=store.id) }}"
+          data-confirm="해지하면 로그인과 고객 화면이 영구히 차단됩니다. 계속할까요?">
+      {{ csrf() }}
+      <input name="reason" placeholder="해지 사유" style="min-height:38px">
+      <label class="check small"><input type="checkbox" name="confirm" value="1" required> 해지 확인</label>
+      <button class="btn danger" type="submit">해지</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mt3">
+  <div class="card-title"><h3>구독 청구 (테스트)</h3><span class="small muted">실제 결제 없음</span></div>
+  <form method="post" action="{{ url_for('admin.store_invoice', store_id=store.id) }}" class="row wrap" style="gap:.4rem;align-items:flex-end">
+    {{ csrf() }}
+    <div class="field" style="min-width:140px"><label class="small">시작일</label><input type="date" name="period_start" required></div>
+    <div class="field" style="min-width:140px"><label class="small">종료일</label><input type="date" name="period_end" required></div>
+    <div class="field" style="min-width:120px"><label class="small">금액</label><input name="amount" value="{{ store.monthly_fee }}"></div>
+    <button class="btn" type="submit" style="margin-bottom:.9rem">청구 기록</button>
+  </form>
+  {% for i in invoices %}
+  <div class="row between small" style="padding:.4rem 0;border-bottom:1px solid var(--line)">
+    <span>{{ i.period_start }} ~ {{ i.period_end }}</span><span>{{ i.amount | won }} · {{ i.status }}</span>
+  </div>
+  {% else %}<div class="small muted">청구 기록이 없습니다.</div>{% endfor %}
+</div>
+
+<div class="card mt3">
+  <div class="card-title"><h3>최근 감사 로그</h3></div>
+  {% for log in logs %}
+  <div class="row between small" style="padding:.4rem 0;border-bottom:1px solid var(--line)">
+    <div>{{ log.action_label }} <span class="muted">{{ log.actor_name }}</span></div>
+    <div class="muted">{{ log.created_at | dt('%m-%d %H:%M') }}</div>
+  </div>
+  {% else %}<div class="small muted">기록이 없습니다.</div>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base_app.html" %}
+{% from "_macros.html" import csrf, status_badge with context %}
+{% block title %}문자{% endblock %}
+{% block main %}
+<div class="app-title">
+  <div><h2>문자 보내기</h2><div class="sub">오늘 {{ today_used }}/{{ current_store.sms_daily_limit }}건 사용</div></div>
+  <a class="btn small" href="{{ url_for('app_store.sms_history') }}">발송 이력</a>
+</div>
+
+{% if current_store.sms_paused %}
+<div class="note danger"><strong>문자 발송이 일시중지되어 있습니다.</strong> 아래 버튼으로 해제하기 전까지 발송·작성창 준비가 되지 않습니다.</div>
+{% endif %}
+<div class="row between mb2">
+  <span class="small muted">오늘 {{ today_used }}/{{ current_store.sms_daily_limit }}건 사용</span>
+  <form method="post" action="{{ url_for('app_store.sms_pause') }}">{{ csrf() }}
+    <button class="btn small {{ 'danger' if not current_store.sms_paused else '' }}" type="submit">
+      {{ '발송 중지 해제' if current_store.sms_paused else '발송 일시중지' }}</button></form>
+</div>
+{% if current_store.sms_mode == 'phone_plan' %}
+<div class="note">
+  <strong>휴대전화 요금제 이용 모드</strong><br>
+  서버가 문자를 보내지 않습니다. 문자 앱 <strong>작성창만</strong> 열어 드리며, 실제 발송은 사장님이 문자 앱에서 확인하고 보내야 합니다.
+  요금제·통신사에 따라 건당 과금·제한이 있을 수 있고, 무료·무제한을 보장하지 않습니다.
+</div>
+<div class="note warn small mt2">
+  통신사·요금제의 문자 잔여량은 모아온에서 확인할 수 없습니다. 통신사 앱에서 직접 확인해 주세요.
+  SMS는 90바이트(한글 약 45자), LMS는 2,000바이트까지이며, 이를 넘으면 MMS로 처리될 수 있습니다.
+</div>
+{% else %}
+<div class="note warn">
+  <strong>문자 API {{ '테스트 모드' if current_store.api_test_mode else '모드' }}</strong><br>
+  {% if current_store.api_sender_status != 'registered' or current_store.api_provider == 'none' %}
+  발신번호 등록·공급자 계약 전이라 <strong>연동 준비</strong> 상태입니다. 실제 발송되지 않습니다.
+  {% elif current_store.api_test_mode %}
+  실제 문자가 발송되지 않고 테스트로 기록됩니다. 충전 잔액 {{ '{:,}'.format(current_store.api_balance) }}원(테스트)에서 차감됩니다.
+  {% endif %}
+  실패해도 휴대전화 요금제나 다른 유료 API로 자동 전환하지 않습니다.
+</div>
+{% endif %}
+
+<div class="card">
+  <form method="post" action="{{ url_for('app_store.sms_preview') }}">
+    {{ csrf() }}
+    {% if draft %}<input type="hidden" name="draft_id" value="{{ draft.id }}">{% endif %}
+    <div class="form-grid">
+      <div class="field"><label>받을 고객</label>
+        <select name="segment">
+          {% for key, label in segments.items() if key != 'today' %}
+          <option value="{{ key }}" {{ 'selected' if segment == key }}>{{ label }} ({{ counts.get(key, 0) }}명)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field"><label>문자 종류</label>
+        <select name="kind">
+          <option value="promo">광고·홍보 (수신동의 고객만)</option>
+          <option value="manual">안내·공지 (동의 없이도 발송 가능)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>내용</label>
+      <textarea name="body" data-sms-body data-sms-count="#sms-count" maxlength="2000" required
+        placeholder="예) 이번 주 한우 등심 특가 안내드립니다. 매장에서 확인해 주세요.">{{ draft_body }}</textarea>
+      <div class="row between"><small id="sms-count" class="muted"></small><small class="muted">광고는 (광고)·무료수신거부가 자동으로 붙습니다</small></div>
+    </div>
+    <label class="check"><input type="checkbox" name="confirm_rule" value="1" required>
+      <span class="small">수신동의·수신거부·야간 광고 차단 기준을 확인했고, 발송 전 확인 화면에서 대상과 예상 비용을 다시 확인하겠습니다.</span></label>
+    <button class="btn primary big block mt1" type="submit">발송 전 확인</button>
+  </form>
+</div>
+
+{% if current_store.sms_mode == 'api' %}
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">예약 발송 (API 모드)</h3>
+  <form method="post" action="{{ url_for('app_store.sms_schedule') }}">
+    {{ csrf() }}
+    <div class="form-grid">
+      <div class="field"><label>예약 시간</label><input type="datetime-local" name="scheduled_at" required></div>
+      <div class="field"><label>대상</label><select name="segment">
+        {% for key, label in segments.items() if key != 'today' %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </select></div>
+    </div>
+    <div class="field"><label>내용</label><textarea name="body" required></textarea></div>
+    <input type="hidden" name="kind" value="manual">
+    <button class="btn block" type="submit">예약 등록</button>
+    <div class="help">광고성 문자는 밤 9시~아침 8시에 예약할 수 없습니다. API 테스트 모드에서는 예약 시간에 테스트로 처리됩니다.</div>
+  </form>
+  {% if schedules %}
+  <div class="divider"></div>
+  {% for s in schedules %}
+  <div class="row between small" style="padding:.4rem 0">
+    <div>{{ s.scheduled_at | dt }} · {{ s.status }}
+      <div class="muted">{{ (s.payload | json_load({})).get('body', '') }}</div></div>
+    {% if s.status == 'scheduled' %}
+    <form method="post" action="{{ url_for('app_store.sms_schedule_cancel', schedule_id=s.id) }}">{{ csrf() }}
+      <button class="btn small" type="submit">취소</button></form>
+    {% elif s.status == 'failed' %}
+    <form method="post" action="{{ url_for('app_store.sms_schedule_retry', schedule_id=s.id) }}">{{ csrf() }}
+      <button class="btn small" type="submit">재시도</button></form>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card mt2">
+  <div class="row between">
+    <h3 style="font-size:1.05rem;margin:0">수신거부 명단</h3>
+    <span class="small muted">{{ optouts|length }}명</span>
+  </div>
+  <form method="post" action="{{ url_for('app_store.sms_optout') }}" class="row mt1" style="gap:.4rem">
+    {{ csrf() }}
+    <input name="phone" type="tel" placeholder="010-0000-0000" required style="flex:1">
+    <input name="reason" placeholder="사유" style="flex:1">
+    <button class="btn small" type="submit" name="action" value="add">추가</button>
+  </form>
+  {% for o in optouts %}
+  <div class="row between small" style="padding:.4rem 0;border-bottom:1px solid var(--line)">
+    <span>{{ o.phone | phone }} <span class="muted">{{ o.reason }}</span></span>
+    <form method="post" action="{{ url_for('app_store.sms_optout') }}">{{ csrf() }}
+      <input type="hidden" name="phone" value="{{ o.phone }}"><input type="hidden" name="action" value="remove">
+      <button class="btn small" type="submit">해제</button></form>
+  </div>
+  {% endfor %}
+  <div class="help mt1">수신거부 번호는 광고·안내 문자에서 자동 제외됩니다. 해제는 본인 동의를 다시 받은 뒤 해 주세요.</div>
+</div>
+
+{% if recent %}
+<div class="card mt2">
+  <h3 style="font-size:1.05rem">최근 발송</h3>
+  {% for c in recent %}
+  <div class="row between small" style="padding:.45rem 0;border-bottom:1px solid var(--line)">
+    <div>{{ c.title or c.kind }} <span class="muted">{{ c.created_at | dt('%m-%d %H:%M') }}</span></div>
+    <div class="muted">{{ c.mode }} · {{ c.sent_count }}/{{ c.recipient_count }} {{ status_badge(c.status) }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

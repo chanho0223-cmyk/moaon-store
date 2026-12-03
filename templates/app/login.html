@@ -1,0 +1,36 @@
+{% extends "base_auth.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}사장님 로그인 · 모아온{% endblock %}
+{% block main %}
+<div class="card">
+  <h1 style="font-size:1.5rem">사장님 로그인</h1>
+  <p class="muted small">휴대전화 번호와 비밀번호를 입력해 주세요.</p>
+  <form method="post" action="{{ url_for('auth.login') }}">
+    {{ csrf() }}
+    <input type="hidden" name="next" value="{{ next_target }}">
+    <div class="field">
+      <label for="phone">휴대전화 번호</label>
+      <input id="phone" name="phone" type="tel" inputmode="numeric" placeholder="010-1234-5678" autocomplete="username" required>
+    </div>
+    <div class="field">
+      <label for="password">비밀번호</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn primary big block" type="submit">로그인</button>
+  </form>
+  <div class="divider"></div>
+  <div class="row between">
+    <a class="btn" href="{{ url_for('auth.signup') }}">매장 등록</a>
+    <span class="small muted">비밀번호를 잊으셨나요?<br>대표관리자에게 초기화를 요청하세요.</span>
+  </div>
+</div>
+{% if config.DEV_SHOW_OTP %}
+<div class="note mt2">
+  <strong>데모 계정</strong><br>
+  · 정담한우 정육점(대표) <span class="mono">010-1111-2222</span> / <span class="mono">moaon1234</span><br>
+  · 소담 반찬가게(대표) <span class="mono">010-7777-8888</span> / <span class="mono">moaon1234</span><br>
+  · 매장관리자 <span class="mono">010-3333-4444</span> / <span class="mono">moaon1234</span> ·
+  직원 <span class="mono">010-5555-6666</span> / <span class="mono">moaon1234</span>
+</div>
+{% endif %}
+{% endblock %}

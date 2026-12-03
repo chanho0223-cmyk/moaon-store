@@ -1,0 +1,29 @@
+{% from "_macros.html" import csrf, flashes with context %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>운영자 로그인 · 모아온</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="admin-body" style="background:#0f172a;display:grid;place-items:center;min-height:100vh;padding:1rem">
+  <div style="width:100%;max-width:400px">
+    <div class="brand" style="color:#fff;font-weight:900;font-size:1.4rem;margin-bottom:1rem">모아온 <small style="color:#94a3b8;font-weight:500;font-size:.8rem">서비스 운영자</small></div>
+    {{ flashes() }}
+    <div class="card">
+      <h1 style="font-size:1.25rem">운영자 로그인</h1>
+      <form method="post">
+        {{ csrf() }}
+        <div class="field"><label>이메일</label><input name="email" type="email" value="admin@moaon.kr" required autocomplete="username"></div>
+        <div class="field"><label>비밀번호</label><input name="password" type="password" required autocomplete="current-password"></div>
+        <button class="btn primary big block" type="submit">로그인</button>
+      </form>
+      {% if config.DEV_SHOW_OTP %}
+      <div class="note mt2 small">데모 운영자: <span class="mono">admin@moaon.kr</span> / <span class="mono">Moaon!2026</span></div>
+      {% endif %}
+    </div>
+    <p class="center small" style="color:#94a3b8;margin-top:1rem"><a style="color:#93c5fd" href="{{ url_for('public.home') }}">← 서비스 홈</a></p>
+  </div>
+</body>
+</html>

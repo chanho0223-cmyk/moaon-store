@@ -1,0 +1,17 @@
+{% extends "base_public.html" %}
+{% block title %}내 주문{% endblock %}
+{% block main %}
+<div class="row between"><h2>내 주문</h2><a class="small" href="{{ url_for('public.order_form', slug=store.slug) }}">새 주문</a></div>
+{% for o in orders %}
+<a class="card mb2" href="{{ url_for('public.order_detail', slug=store.slug, order_no=o.order_no) }}" style="display:block;color:inherit">
+  <div class="row between">
+    <strong>{{ o.order_no }}</strong>
+    <span class="badge {{ {'received':'warn','accepted':'brand','ready':'brand','done':'ok','canceled':'muted'}[o.status] }}">{{ {'received':'접수','accepted':'승인','ready':'준비중','done':'수령완료','canceled':'취소'}[o.status] }}</span>
+  </div>
+  <div class="small muted mt1">{{ o.created_at | dt('%m-%d %H:%M') }} · {{ o.pickup_date or '' }} {{ o.pickup_slot or '' }}</div>
+  <div class="mt1" style="font-weight:800">{{ o.total_amount | won }}</div>
+</a>
+{% else %}
+<div class="empty card">주문 내역이 없습니다.</div>
+{% endfor %}
+{% endblock %}
